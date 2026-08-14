@@ -22,8 +22,6 @@ README wording was corrected. Cite the software as v1.2.6.
   file. ``--incl`` + ``--pa`` still override fitted angles.
 * Docs / README explain grouping and ``--ref``; confirmation prompt still
   prints the grouping mode.
-* Training docs and ``training/`` are synthetic-only. CASA simulation
-  scripts are not part of DISCO.
 
 
 Version 1.2.5
