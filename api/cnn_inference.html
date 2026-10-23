@@ -229,12 +229,6 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../training.html">DiscoNet Training Pipeline</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../training.html#shipped-model-v1-2-5">Shipped model (v1.2.5)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../training.html#optional-casa-path-not-used-for-the-v1-2-5-release-weights">Optional CASA path (not used for the v1.2.5 release weights)</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="../training.html#step-1-generate-catalogue-py">Step 1 — <code class="docutils literal notranslate"><span class="pre">generate_catalogue.py</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../training.html#step-2-simulate-catalogue-py">Step 2 — <code class="docutils literal notranslate"><span class="pre">simulate_catalogue.py</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../training.html#step-3-train-model-py-mixed">Step 3 — <code class="docutils literal notranslate"><span class="pre">train_model.py</span></code> (mixed)</a></li>
-</ul>
-</li>
 <li class="toctree-l2"><a class="reference internal" href="../training.html#network-and-loss">Network and loss</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../training.html#checkpoint-schema">Checkpoint schema</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../training.html#validation-note">Validation note</a></li>
@@ -308,8 +302,8 @@ of disk inclination and position angle from a FITS image patch.</p>
 <h2>Architecture<a class="headerlink" href="#architecture" title="Link to this heading"></a></h2>
 <p>DiscoNet is a residual convolutional encoder with a multi-layer perceptron
 head. It accepts a 3-channel <span class="math notranslate nohighlight">\(128 \times 128\)</span> tensor and returns 5
-scalar outputs (<code class="docutils literal notranslate"><span class="pre">n_out=5</span></code>), although only the first three are used for
-geometric parameter decoding in the current inference path.</p>
+scalar outputs (<code class="docutils literal notranslate"><span class="pre">n_out=5</span></code>): inclination, position angle, and a centre
+offset. The hybrid fit adds that offset to its starting centre.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="disco.core.cnn_inference.ResBlock">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">disco.core.cnn_inference.</span></span><span class="sig-name descname"><span class="pre">ResBlock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ch</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/disco/core/cnn_inference.html#ResBlock"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#disco.core.cnn_inference.ResBlock" title="Link to this definition"></a></dt>
@@ -451,11 +445,11 @@ checkpoint <code class="docutils literal notranslate"><span class="pre">outputs<
 </tr>
 <tr class="row-odd"><td><p>3</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dx/0.14</span></code></p></td>
-<td><p>Centre x-offset normalised by 0.14 arcsec (not used in inference)</p></td>
+<td><p>Centre x-offset divided by <code class="docutils literal notranslate"><span class="pre">CENTER_SCALE</span> <span class="pre">=</span> <span class="pre">0.14</span></code>. The crop spans −1 to 1, so 0.14 is 14% of the way from the centre to the crop edge, not 0.14 arcsec. Multiply by 0.14 and by half the crop width in pixels to recover the shift. The hybrid fit adds it to the starting centre.</p></td>
 </tr>
 <tr class="row-even"><td><p>4</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dy/0.14</span></code></p></td>
-<td><p>Centre y-offset normalised by 0.14 arcsec (not used in inference)</p></td>
+<td><p>Centre y-offset, same encoding as <code class="docutils literal notranslate"><span class="pre">dx</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -471,8 +465,8 @@ checkpoint <code class="docutils literal notranslate"><span class="pre">outputs<
 <dl class="py function">
 <dt class="sig sig-object py" id="disco.core.cnn_inference.predict_with_cnn">
 <span class="sig-prename descclassname"><span class="pre">disco.core.cnn_inference.</span></span><span class="sig-name descname"><span class="pre">predict_with_cnn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pixel_scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">search_rad</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/disco/core/cnn_inference.html#predict_with_cnn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#disco.core.cnn_inference.predict_with_cnn" title="Link to this definition"></a></dt>
-<dd><p>Generate a prior estimate of disk inclination and position angle from a
-FITS image patch using a pre-loaded DiscoNet model.</p>
+<dd><p>Generate a prior estimate of disk inclination, position angle, and centre
+offset from a FITS image patch using a pre-loaded DiscoNet model.</p>
 <p><strong>Preprocessing:</strong></p>
 <ol class="arabic simple">
 <li><p>A rectangular crop of half-width <span class="math notranslate nohighlight">\(1.5 \times r_{\rm search} /
@@ -492,7 +486,7 @@ third channel.</p></li>
 through the model in <code class="docutils literal notranslate"><span class="pre">eval</span></code> mode with gradient computation disabled.</p>
 <p><strong>Output decoding:</strong></p>
 <div class="math notranslate nohighlight">
-\[ \begin{align}\begin{aligned}\hat{i}  = \text{clip}(y_0 \times 90°,\ 0°, 85°)\\\hat{\phi} = \left(\frac{\arctan_2(y_1, y_2)}{2} \times \frac{180}{\pi}\right) \bmod 180°\end{aligned}\end{align} \]</div>
+\[ \begin{align}\begin{aligned}\hat{i}  = \text{clip}(y_0 \times 90°,\ 0°, 85°)\\\hat{\phi} = \left(\frac{\arctan_2(y_1, y_2)}{2} \times \frac{180}{\pi}\right) \bmod 180°\\\Delta x,\ \Delta y = y_{3,4} \times 0.14 \times \text{half the crop in pixels}\end{aligned}\end{align} \]</div>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -506,11 +500,12 @@ through the model in <code class="docutils literal notranslate"><span class="pre
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">(cnn_incl,</span> <span class="pre">cnn_pa)</span></code> — estimated inclination (degrees) and
-position angle (degrees).</p>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">(cnn_incl,</span> <span class="pre">cnn_pa,</span> <span class="pre">dx_pix,</span> <span class="pre">dy_pix)</span></code> — inclination and position
+angle in degrees, and the centre offset in native image pixels
+relative to <code class="docutils literal notranslate"><span class="pre">(cx,</span> <span class="pre">cy)</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#tuple" title="(in Python v3.14)">tuple</a>[<a class="reference external" href="https://docs.python.org/3/library/functions.html#float" title="(in Python v3.14)">float</a>, <a class="reference external" href="https://docs.python.org/3/library/functions.html#float" title="(in Python v3.14)">float</a>]</p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#tuple" title="(in Python v3.14)">tuple</a>[<a class="reference external" href="https://docs.python.org/3/library/functions.html#float" title="(in Python v3.14)">float</a>, <a class="reference external" href="https://docs.python.org/3/library/functions.html#float" title="(in Python v3.14)">float</a>, <a class="reference external" href="https://docs.python.org/3/library/functions.html#float" title="(in Python v3.14)">float</a>, <a class="reference external" href="https://docs.python.org/3/library/functions.html#float" title="(in Python v3.14)">float</a>]</p>
 </dd>
 </dl>
 </dd></dl>
