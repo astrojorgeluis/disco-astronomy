@@ -17,8 +17,8 @@ Architecture
 
 DiscoNet is a residual convolutional encoder with a multi-layer perceptron
 head. It accepts a 3-channel :math:`128 \times 128` tensor and returns 5
-scalar outputs (``n_out=5``), although only the first three are used for
-geometric parameter decoding in the current inference path.
+scalar outputs (``n_out=5``): inclination, position angle, and a centre
+offset. The hybrid fit adds that offset to its starting centre.
 
 .. class:: ResBlock(ch)
 
@@ -112,10 +112,10 @@ checkpoint ``outputs`` field):
      - :math:`\cos(2\phi)` — PA encoded as double-angle cosine
    * - 3
      - ``dx/0.14``
-     - Centre x-offset normalised by 0.14 arcsec (not used in inference)
+     - Centre x-offset divided by ``CENTER_SCALE = 0.14``. The crop spans −1 to 1, so 0.14 is 14% of the way from the centre to the crop edge, not 0.14 arcsec. Multiply by 0.14 and by half the crop width in pixels to recover the shift. The hybrid fit adds it to the starting centre.
    * - 4
      - ``dy/0.14``
-     - Centre y-offset normalised by 0.14 arcsec (not used in inference)
+     - Centre y-offset, same encoding as ``dx``.
 
 The position angle is decoded as:
 
@@ -133,8 +133,8 @@ Inference Function
 
 .. function:: predict_with_cnn(data, header, pixel_scale, cx, cy, search_rad, model)
 
-   Generate a prior estimate of disk inclination and position angle from a
-   FITS image patch using a pre-loaded DiscoNet model.
+   Generate a prior estimate of disk inclination, position angle, and centre
+   offset from a FITS image patch using a pre-loaded DiscoNet model.
 
    **Preprocessing:**
 
@@ -162,6 +162,8 @@ Inference Function
 
       \hat{\phi} = \left(\frac{\arctan_2(y_1, y_2)}{2} \times \frac{180}{\pi}\right) \bmod 180°
 
+      \Delta x,\ \Delta y = y_{3,4} \times 0.14 \times \text{half the crop in pixels}
+
    :param numpy.ndarray data: 2D FITS image array (float32).
    :param dict header: FITS header (used for ``BMAJ``, ``BMIN``, ``BPA``).
    :param float pixel_scale: Pixel scale in arcseconds per pixel.
@@ -169,6 +171,7 @@ Inference Function
    :param float cy: Centroid row coordinate in pixels.
    :param float search_rad: Search radius in arcseconds defining the crop region.
    :param DiscoNet model: Pre-loaded DiscoNet model in evaluation mode.
-   :returns: ``(cnn_incl, cnn_pa)`` — estimated inclination (degrees) and
-             position angle (degrees).
-   :rtype: tuple[float, float]
+   :returns: ``(cnn_incl, cnn_pa, dx_pix, dy_pix)`` — inclination and position
+             angle in degrees, and the centre offset in native image pixels
+             relative to ``(cx, cy)``.
+   :rtype: tuple[float, float, float, float]
