@@ -1,0 +1,55 @@
+---
+title: Start and stop
+description: Open the interface, close it, and use it on another computer.
+---
+
+```bash
+disco-start gui
+```
+
+The terminal shows the address, and your browser opens it:
+
+```text
+  ╔╦╗ ╦ ╔═╗ ╔═╗ ╔═╗
+   ║║ ║ ╚═╗ ║   ║ ║
+  ═╩╝ ╩ ╚═╝ ╚═╝ ╚═╝   2.0.0
+  Deprojection Image Software for Circumstellar Objects
+
+  Open    http://127.0.0.1:8000
+  Stop    close the DISCO tab, or press Ctrl+C here
+```
+
+## Stop
+
+The page and the terminal end together:
+
+- **Close the DISCO tab or its window**. The terminal says so, and the program stops by itself after about ten seconds. Reloading the page does not stop it. With several DISCO tabs, it stops after the last one.
+- **Press `Ctrl+C`** in the terminal, or close its window, and the page says that DISCO has stopped. If you start DISCO again on the same address, the page reconnects by itself.
+
+If the browser fails, or unloads the tab to save memory, DISCO stops too. Start it with `--keep-running` to avoid that. Your work is kept: use **File → Reopen Last Session** the next time.
+
+Your work is kept in both cases. Next time, choose **File → Reopen Last Session**.
+
+## Options
+
+| Option | Effect |
+|---|---|
+| `--keep-running` | Do not stop when the last tab is closed |
+| `--no-browser` | Do not open the browser |
+| `--port 8010` | Use this port. By default, DISCO takes the first free one from 8000 |
+
+## Data on another computer
+
+DISCO can run where the images are, for example on a server of your institute, while you see it on your own screen. On the server:
+
+```bash
+disco-start gui --no-browser --port 8010
+```
+
+On your computer, join the two with SSH and open `http://127.0.0.1:8010`:
+
+```bash
+ssh -L 8010:127.0.0.1:8010 user@server
+```
+
+DISCO accepts connections only from the computer where it runs, so nobody else on the network can reach it directly. Other users of that same server can.

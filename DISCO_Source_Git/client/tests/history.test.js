@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { clearHistory, endStep, quietly, record, setClock, stepBack, stepForward, useHistory } from '../src/state/history.js';
+import { cutPoint, visibleSpan } from '../src/viewer/cuts.js';
+import { ChartViewport } from '../src/viewer/ChartViewport.js';
+let time = 0;
+setClock(() => time);
+const change = (before, after, group, options) => record({ kind: 'params', imageId: 'a', label: 'Change radius', joined: 'Disk geometry', before, after }, { group, ...options });
+test('One gesture is one step, and undoing it can be redone', () => {
+  clearHistory(); time = 0;
+  change({ rout: 1 }, { rout: 2 }, 'a'); time = 100;
+  change({ rout: 2, pa: 5 }, { rout: 3, pa: 9 }, 'a'); time = 2000;
+  change({ rout: 3 }, { rout: 4 }, 'a');
+  assert.equal(useHistory.getState().past.length, 2);
+  const seen = [], apply = (step, value) => { seen.push(value); change({ rout: 0 }, { rout: 9 }, 'a'); return true; };
+  stepBack(apply); stepBack(apply); stepForward(apply);
+  assert.deepEqual(seen, [{ rout: 3 }, { rout: 1, pa: 5 }, { rout: 3, pa: 9 }]);
+  assert.deepEqual([useHistory.getState().past.length, useHistory.getState().future.length], [1, 1]);
+  time = 9000; change({ rout: 3 }, { rout: 7 }, 'a');
+  assert.equal(useHistory.getState().future.length, 0);
+});
+test('Drawing the ellipse is one step however long it takes; cancelling leaves none', () => {
+  clearHistory(); time = 0;
+  change({ pa: 0 }, { pa: 30 }, 'a:draw', { whole: true }); time = 5000;
+  change({ incl: 0 }, { incl: 40 }, 'a:draw', { whole: true });
+  assert.equal(useHistory.getState().past.length, 1);
+  time = 9000; change({ pa: 30, incl: 40 }, { pa: 0, incl: 0 }, 'a:draw', { whole: true });
+  assert.equal(useHistory.getState().past.length, 0);
+  change({ pa: 0 }, { pa: 30 }, 'a:draw', { whole: true }); endStep(); change({ pa: 30 }, { pa: 60 }, 'a:draw', { whole: true });
+  assert.equal(useHistory.getState().past.length, 2);
+  quietly(() => change({ pa: 60 }, { pa: 1 }, 'b'));
+  assert.equal(useHistory.getState().past.length, 2);
+});
+test('Steps of a closed image are skipped', () => {
+  clearHistory(); time = 0;
+  record({ kind: 'regions', label: 'Add', before: [], after: [1] });
+  record({ kind: 'params', imageId: 'gone', label: 'x', before: { pa: 1 }, after: { pa: 2 } });
+  assert.equal(stepBack((s) => s.kind === 'regions').label, 'Add');
+  assert.deepEqual([useHistory.getState().past.length, useHistory.getState().future.length], [0, 1]);
+});
+test('A cut opens on the field of its image and a drawn line gives back its pixels', () => {
+  const size = { width: 400, height: 200 };
+  assert.deepEqual(visibleSpan({ x: -800, y: 5 }, { x: 1200, y: 5 }, size, true), [0.4, 0.6]);
+  assert.deepEqual(visibleSpan({ x: 5, y: 1000 }, { x: 5, y: -1000 }, size, false), [0.4, 0.5]);
+  assert.deepEqual(visibleSpan({ x: 0, y: 5 }, { x: 400, y: 5 }, size, true), [0, 1]);
+  assert.deepEqual(visibleSpan({ x: 500, y: 5 }, { x: 900, y: 5 }, size, true), [0, 1]);
+  const segments = [{ a: { x: 0, y: 0 }, b: { x: 10, y: 0 }, length: 10, sky: { arcsec: 1 } }, { a: { x: 10, y: 0 }, b: { x: 10, y: 20 }, length: 20, sky: { arcsec: 2 } }];
+  assert.deepEqual(cutPoint(segments, 0.5, false), { x: 5, y: 0 });
+  assert.deepEqual(cutPoint(segments, 2, false), { x: 10, y: 10 });
+  assert.deepEqual(cutPoint([segments[0]], 0.25, true), { x: 2.5, y: 0 });
+  assert.equal(cutPoint(segments, 4, false), null);
+});
+test('Zooming out from the field reaches the whole profile and refits its height', () => {
+  const v = new ChartViewport({ x: [0, 1], y: [0, 1], frame: () => 1, cancel: () => {} }), yOf = ([a, b]) => [0, b - a];
+  const next = (x) => v.setExtent({ x, y: yOf(x), full: [0, 1], yOf, identity: 'i' });
+  next([0.4, 0.6]); assert.deepEqual(v.view.x, [0.4, 0.6]);
+  next([0.3, 0.5]); assert.deepEqual(v.view.x, [0.3, 0.5]);
+  v.zoom(2); v.zoom(2); v.zoom(2); assert.deepEqual(v.view, { x: [0, 1], y: [0, 1] });
+  next([0.1, 0.2]); assert.deepEqual(v.view.x, [0, 1]);
+  v.reset(); assert.deepEqual(v.view.x, [0.1, 0.2]);
+});

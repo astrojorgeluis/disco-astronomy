@@ -1,0 +1,64 @@
+# Publishing a release on GitHub sends the package to PyPI. Zenodo archives the same release by itself.
+# Run it by hand to build and check the package without publishing it.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: DISCO_Source_Git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The tag must be the version of the code
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' disco/__init__.py)"
+      - name: Build the interface
+        run: npm --prefix client ci && npm --prefix client run build
+      - name: Build and check the package
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+      - name: Test the package as it is installed
+        run: |
+          pip install "$(ls dist/*.whl)[dev]"
+          mkdir "$RUNNER_TEMP/check" && cp -r tests training "$RUNNER_TEMP/check/"
+          cd "$RUNNER_TEMP/check"
+          disco-start --version
+          pytest -q tests
+          python -c "import disco, pathlib; assert (pathlib.Path(disco.__file__).parent / 'static/index.html').exists()"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: DISCO_Source_Git/dist/
+
+  pypi:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # PyPI trusts this workflow, so there is no password to keep.
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

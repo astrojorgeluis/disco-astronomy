@@ -1,0 +1,59 @@
+---
+title: Output files
+description: Every file that the command line writes, and its columns.
+---
+
+Each group writes to its own folder, beside the images. `DISCO_summary.csv` is written in the folder where you run the command.
+
+| File | Contents | When |
+|---|---|---|
+| `RP_<group>.PNG` | Plot of the normalized radial profiles | Always |
+| `DISCO_summary.csv` | One row per image, with every measurement | `--csv on` |
+| `RP_<group>_global.csv` | Geometry of the group | `--csv on` |
+| `RP_<group>_bands.csv` | Beam, flux, frequency and size of each image | `--csv on` |
+| `RP_<group>_profile.csv` | Radial profiles in brightness temperature | `--csv on` |
+| `RP_<group>_flux.csv` | Radial profiles in image units, and cumulative flux | `--csv on` |
+| `RP_<group>_gaussians.csv` | Gaussian components of each profile | `--csv on` |
+| `debug_pipeline/…png` | Deprojected image with centre and radius | `--debug on` |
+
+## `DISCO_summary.csv`
+
+It is updated after every group. Running again replaces the rows of the same images and keeps the others. A quantity that cannot be known is left empty.
+
+| Columns | Meaning |
+|---|---|
+| `group`, `filename`, `file` | What was measured |
+| `method` | `DiscoNet`, `outline` (from the shape of the emission), `forced` (your angles) or `not detected` |
+| `inclination_deg`, `pa_deg`, with `_err` | Orientation |
+| `center_ra_deg`, `center_dec_deg`, `center_err_arcsec` | Centre |
+| `bmaj_arcsec`, `bmin_arcsec`, `bpa_deg` | Beam |
+| `snr` | Peak over noise |
+| `rout_arcsec` | Radius used for the profile and the flux |
+| `r68_arcsec`, `r90_arcsec`, with `r68_err`, `r90_err` | Radii with 68% and 90% of the flux, beam removed |
+| `flux_jy` | Flux inside `rout_arcsec` |
+| `flux_noise`, `flux_err` | Error from the noise alone, and with the calibration |
+| `freq_ghz`, `freq_source` | Frequency, and where it came from |
+| `distance_pc`, `distance_err`, `distance_source` | Distance |
+| `r68_au`, `r90_au`, with `_err` | Sizes in au |
+| `dust_mass_mearth`, `dust_mass_err` | Dust mass in Earth masses |
+| `dust_mass_cooler`, `dust_mass_warmer` | The mass at 0.75 and 1.5 times the temperature |
+| `dust_temperature_k`, `dust_kappa_cm2_g` | Assumptions of the mass |
+| `warning` | What to check |
+
+## `RP_<group>_flux.csv`
+
+For each image, with its band in the column name:
+
+| Column | Meaning |
+|---|---|
+| `R_…_arcsec` | Radius |
+| `I_…_mJy_beam` | Mean intensity |
+| `IErr_…_mJy_beam` | Its error from the scatter around the ring |
+| `IGeoErr_…_mJy_beam` | Its error from the geometry. Empty when the geometry has no errors |
+| `Flux_…_Jy` | Flux inside the radius |
+
+## `RP_<group>_profile.csv`
+
+`R_…_arcsec`, `Tb_…_K`, `TbNorm_…` and `TbNormErr_…`: brightness temperature, the same divided by its peak, and the error of that. These come after smoothing to a common beam.
+
+In `RP_<group>_bands.csv`, `freq_source` is `assumed` when the header had no frequency. DISCO then used 230 GHz, and the temperatures are only a relative scale.

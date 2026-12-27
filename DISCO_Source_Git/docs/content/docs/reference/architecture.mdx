@@ -1,0 +1,61 @@
+---
+title: How the code is organized
+description: For those who want to change DISCO.
+---
+
+```text
+DISCO_Source_Git/
+├── disco/            The Python package
+│   ├── main.py       disco-start: interface or command line
+│   ├── cli.py        The command line
+│   ├── core/         The science, with no interface or server code
+│   ├── server/       Local server of the interface (FastAPI)
+│   ├── models/       DiscoNet, in ONNX format
+│   └── static/       The built interface; not in git
+├── client/           The interface (React and Vite)
+├── training/         DiscoNet training, with PyTorch
+├── tests/            Python tests
+└── docs/             This site (Fumadocs)
+```
+
+## Principles
+
+- **One science core.** The interface and the command line call the same functions, and tests compare their results.
+- **The client draws; the server measures.** The browser receives pixels and paints them with WebGL. Every number comes from Python.
+- **Nothing is invented.** Unknown pixels stay NaN, and a missing beam or frequency disables what depends on it.
+- **Local only.** The server listens on `127.0.0.1`.
+
+## Work on it
+
+[Install from the source](/docs/start/installation#install-from-the-source), then:
+
+```bash
+cd DISCO_Source_Git
+ruff check disco tests
+pytest -q
+cd client
+npm run lint
+npm test
+npm run build
+```
+
+While you change the interface, run `disco-start gui --keep-running` in one terminal and `npm run dev` in `client/` in another.
+
+With the interface running, `/docs` at the same address lists the HTTP requests that the server accepts. They can change between versions.
+
+## This site
+
+```bash
+cd DISCO_Source_Git/docs
+npm ci
+npm run dev
+```
+
+The [Python functions](/docs/reference/python) page is written from the docstrings by `scripts/python_reference.py`, so edit those instead. `scripts/figures.py` draws the figures with real data from a public image. The build checks every link, and every push to `main` publishes the site.
+
+## Publish a version
+
+1. Set the number in `disco/__init__.py` and `CITATION.cff`, and describe the changes in [Changes](/docs/reference/changelog).
+2. Build the interface, because it is not in git: `npm --prefix client ci && npm --prefix client run build`.
+3. Build the package with `python -m build` and install it in a clean environment to try it.
+4. Upload it to PyPI, and create the release on GitHub for Zenodo.

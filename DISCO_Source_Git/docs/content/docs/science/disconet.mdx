@@ -1,0 +1,44 @@
+---
+title: DiscoNet
+description: The neural network that measures the orientation of the disks, and how to train it.
+---
+
+DiscoNet measures the inclination, the position angle and the centre of a disk from one image. It comes with DISCO and runs on the processor in a fraction of a second.
+
+## What it sees
+
+A square of 128 × 128 pixels cut on the sky around the disk, twice: with the original intensity, and stretched to show faint emission. It also receives the beam, so that it can tell a round disk with a long beam from an inclined disk.
+
+It is a residual convolutional network with 10.6 million parameters. The answer is the average over the eight ways to rotate and mirror the square, which removes any preference for a direction.
+
+## What it answers
+
+The orientation is given as
+
+$$
+\frac{i}{90°}\,(\cos 2\mathrm{PA},\ \sin 2\mathrm{PA})
+$$
+
+which stays continuous for face-on disks, where the position angle means nothing. It also gives the centre and its own expected errors.
+
+## Training
+
+You do not need this to use DISCO. The scripts are in `training/` in the repository, and need PyTorch and, in practice, a GPU.
+
+```bash
+cd DISCO_Source_Git/training
+python train_model.py --out runs/v1
+python export_onnx.py runs/v1/disconet2.pth ../disco/models/disconet2.onnx
+```
+
+The disks are drawn while the network learns, so it never sees one twice. The network that comes with DISCO saw about 38 million, in 150 000 steps of 256.
+
+| Property | Values |
+|---|---|
+| Orientation | Inclination 0–87°, half of them isotropic and half uniform; any PA |
+| Centre | Up to 0.15 of the field from the middle |
+| Radius | 0.2–0.95 of half the field |
+| Beam | Any elongation and direction, applied as a real convolution |
+| Emission | Smooth disks, rings, gaps, cavities, asymmetries, thick edge-on disks, companions and correlated noise |
+
+The loss is a two-dimensional Laplace likelihood, from which the network learns its errors too. The optimizer is AdamW with cosine decay, and the final weights are a moving average. A run that stops continues when you repeat the same command.

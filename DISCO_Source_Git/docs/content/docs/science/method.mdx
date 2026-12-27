@@ -1,0 +1,62 @@
+---
+title: How DISCO measures
+description: From the image on the sky to the profile in the disk plane.
+---
+
+The interface and the command line share this code.
+
+## 1. Find the disk
+
+DISCO outlines the brightest source that is extended and stands out from the noise. This gives a first centre, orientation and radius. If nothing stands out, it stops there.
+
+## 2. Measure the orientation
+
+[DiscoNet](/docs/science/disconet), a neural network, looks at the disk in a frame cut on the sky, with North up and East to the left. It returns the inclination, the position angle, the centre and the errors it expects. This is done twice, so that the second frame is centred.
+
+Without a beam in the header, the network cannot be used and the outline gives the orientation. The result then has no errors, and is less accurate for disks a few beams across.
+
+## 3. Measure the size
+
+Two radii answer two questions:
+
+- **Extent** (`Rout`): where the mean intensity sinks into the noise, or under 0.1% of the peak. It limits the profile and the flux. The beam makes it larger.
+- **Size** (`R68`, `R90`): the radii with 68% and 90% of the flux, along the major axis and with the beam removed. They are given only for disks at least three beams across.
+
+## 4. Deproject
+
+<Pair />
+
+For a disk with inclination $i$ and position angle $\mathrm{PA}$, a point at $(\Delta E, \Delta N)$ from the centre has these coordinates along the major and minor axes of the disk:
+
+$$
+\begin{aligned}
+x' &= \Delta E \sin \mathrm{PA} + \Delta N \cos \mathrm{PA} \\
+y' &= \frac{\Delta E \cos \mathrm{PA} - \Delta N \sin \mathrm{PA}}{\cos i}
+\end{aligned}
+$$
+
+and its radius is $r = \sqrt{x'^2 + y'^2}$. DISCO builds a grid in the disk plane and samples the image between its pixels, with linear interpolation in the interface and cubic in the command line, using the full coordinate system of the header. Rotated and mirrored images are handled. Points outside the image, and blank pixels, stay blank. Stretching and interpolating have a cost: see [what is lost](/docs/interface/geometry#what-is-lost).
+
+The profile is the mean over azimuth at each radius. The model is that mean spread around the disk, and the residuals are the difference.
+
+## 5. Measure the flux
+
+The flux inside a radius is the sum of the pixels of the original image inside the projected ellipse, divided by the beam area in pixels:
+
+$$
+F = \frac{\sum I}{\Omega_\mathrm{beam}/\Omega_\mathrm{pixel}}, \qquad \Omega_\mathrm{beam} = \frac{\pi\, b_\mathrm{maj} b_\mathrm{min}}{4 \ln 2}
+$$
+
+## 6. Brightness temperature
+
+Temperatures use the Rayleigh–Jeans approximation:
+
+$$
+T_b = \frac{c^2}{2 k_B \nu^2}\, \frac{S_\nu}{\Omega_\mathrm{beam}}
+$$
+
+At high frequency and low temperature they are lower than the true (Planck) brightness temperature. In the interface they need a frequency in the header.
+
+## Several images of one disk
+
+With `--group dir` the command line measures the orientation in one image and uses it in all. Each image keeps its own centre: in 15 disks observed in bands 6 and 8, the band 8 disks were 0.03–0.12″ away, more than the stars had moved. DISCO reports shifts above 0.3 beams. An image without a reliable centre is placed on that of the reference, corrected for the motion of the star with Gaia.

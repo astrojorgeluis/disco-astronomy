@@ -2,13 +2,21 @@ name: CI
 
 on:
   push:
-    branches: [main, "release/**"]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  python-tests:
-    runs-on: ubuntu-latest
+  python:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.14"]
     defaults:
       run:
         working-directory: DISCO_Source_Git
@@ -16,16 +24,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Install package + pytest
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e .
-          pip install pytest httpx
-      - name: Run tests
-        run: pytest -q tests
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: DISCO_Source_Git/pyproject.toml
+      - name: Install package and test deps
+        run: pip install -e ".[dev]"
+      - name: Ruff
+        run: ruff check disco tests
+      - name: Pytest
+        run: pytest -q --durations=5
 
-  frontend-build:
+  client:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,11 +43,42 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
           cache-dependency-path: DISCO_Source_Git/client/package-lock.json
       - run: npm ci
+      - run: npm run lint
+      - run: npm test
       - run: npm run build
-      - name: Verify static output
+
+  # The package as people get it: built with the interface, installed and started.
+  package:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
         working-directory: DISCO_Source_Git
-        run: test -f disco/static/index.html && test -d disco/static/assets
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm --prefix client ci
+      - run: npm --prefix client run build
+      - run: pip wheel . --no-deps -w wheel
+      - run: pip install wheel/*.whl
+      - name: Start it
+        run: |
+          mkdir ../elsewhere && cd ../elsewhere
+          disco-start --version
+          python -c "from disco.core.cnn_inference import load_model; assert load_model()"
+          python -m uvicorn disco.server.app:app --port 8123 &
+          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8123/ | grep -q 'id="root"'
+          kill $!

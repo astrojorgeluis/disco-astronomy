@@ -1,0 +1,60 @@
+---
+title: The workspace
+description: Panels, layouts and how to move around the images.
+---
+
+![The DISCO workspace after deprojecting AS 209](/images/overview.webp)
+
+The large area shows images. The panels around it show controls, charts and lists. The toolbar has the drawing tools on the left, then one button for each panel.
+
+## Move around an image
+
+| To | Do this |
+|---|---|
+| Zoom | Scroll over the point of interest |
+| Pan | Drag |
+| Fit the disk | Press `Home` |
+| Fit the whole image | **View → Fit Entire Image** |
+| Read a value | Point at it: position and intensity appear at the top of the image |
+| Hold the cursor in place | Press `F` |
+
+After **Deproject**, the original and its results move together: pan, zoom and cursor match in the disk plane. In the **Image List**, the **XY** button of an image turns this on or off, and **C** shows its contours.
+
+## Colours
+
+**Render Config** sets how intensity becomes colour. Drag the red lines on the histogram to clip the range, or choose a percentile. You can change the scaling, the colormap, the bias and contrast, and the colour of blank (NaN) pixels. These change the picture only, never the data.
+
+The deprojected disk, the polar map and the model take the colours of the original, so the same intensity looks the same in all of them. If you change one of them, only that one changes. The residuals have a scale of their own, centred on zero.
+
+If the rings look faint beside a bright centre, try the **asinh** scaling. The images of this site use it.
+
+## Arrange the panels
+
+- Drag a tab to move its panel, and drag the borders to resize.
+- Open any panel from **Widgets**, or from the toolbar.
+- The buttons at the top right of a panel choose the image it follows, float it over the others, open it in a window for a second screen, or maximize it.
+- **View → Lock Panel Sizes** prevents changes by accident.
+
+**View → Layouts** has five arrangements:
+
+| Layout | For |
+|---|---|
+| Overview | One large view, split in two after Deproject, with cursor profiles |
+| Deprojection | The deprojected disk in front, with its polar map |
+| Side by side | Original and deprojected, as large as possible |
+| All results | Deprojected, model, polar map and residuals together |
+| Radial analysis | A large radial profile and Gaussian fit beside the disk |
+
+**Save and manage…** in the same menu keeps your own.
+
+![The All results layout with HD 143006, which has a bright arc](/images/results.webp)
+
+## Themes
+
+**View → Color Palette** has seven themes, and `Shift+D` switches between dark and light. Choose a colour to see it:
+
+<ThemePicker />
+
+The theme changes the panels and charts, not the colours of your images. The **Help** menu hides a few less serious ones.
+
+More options are in **File → Preferences…**

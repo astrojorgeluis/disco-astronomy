@@ -1,0 +1,56 @@
+---
+title: Changes
+description: What is new in each version of DISCO.
+---
+
+## 2.0.0
+
+A new interface, a new network and measurements with errors.
+
+<Callout type="warn" title="Redo older command-line results">
+For images in Jy/beam, version 1 compared the profile with a noise 1000 times too low, which could stretch `Rout` into the noise. Beam homogenization also used a mirrored position angle. Please measure those images again.
+</Callout>
+
+### Interface
+
+- Rebuilt as a workspace with movable panels, five layouts, several images at once, undo, and sessions that can be reopened.
+- **Find disk** measures the orientation, centre and size, with expected errors and warnings.
+- Deprojected, polar, model and residual images, matched to the original in pan, zoom and cursor.
+- A radius pointed at in a profile is marked on the images, and lines drawn on the images give their profile.
+- Automatic number of Gaussians, which can then be edited, held, added on the chart and fitted again.
+- Regions belong to the image where they are drawn, and can be shown on all of them.
+- Cumulative flux with errors, dust mass, noise and contours in sigma.
+- The error of the geometry can be shown in the radial profile, and the flux of a drawn region has its error.
+- Seven colour themes, in dark and light. The deprojected, polar and model images share the colour scale of the original.
+- Closing the page stops the program in the terminal, and stopping it there tells the page. New options `--keep-running`, `--no-browser` and `--port`.
+- Figures with one or several views, and FITS and CSV files with units and provenance.
+
+### Command line
+
+- One table for the whole run, `DISCO_summary.csv`, with sizes, fluxes, distances and dust masses, all with errors.
+- New files with the flux and the Gaussian components, and a column with the error from the geometry.
+- New options `--freq`, `--distance`, `--fluxcal`, `--tdust`, `--kappa` and `--version`.
+- Each image of a group is measured about its own centre.
+- Compact disks in very wide fields are found. When there is no disk the result says so, instead of giving an orientation of about 30° and 45°.
+- Files given one by one keep separate results, and follow `--group`. Two bands of one disk used to overwrite each other.
+- A single image is no longer smoothed unless you ask with `--beam`.
+
+### Science
+
+- DiscoNet was rebuilt and trained again. The interface uses it too.
+- Disk sizes R68 and R90 without the beam.
+- Automatic radii reach the faint outer emission of disks with a bright core.
+- One convention for angles and centres in the interface, the command line and the files. Pixels outside the image stay blank instead of becoming zero.
+
+### Installation
+
+- Python 3.10 to 3.14, with NumPy 2.
+- PyTorch is no longer needed, which saves about 3 GB on Linux.
+
+## 1.2.6
+
+- New options `--group` and `--ref`. Each FITS file is now its own group by default.
+
+## 1.2.2
+
+- DISCO can be cited with a Zenodo DOI.

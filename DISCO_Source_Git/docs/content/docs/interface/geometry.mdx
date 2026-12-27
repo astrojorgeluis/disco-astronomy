@@ -1,0 +1,102 @@
+---
+title: Geometry and deprojection
+description: Measure the orientation of a disk, adjust it and see the disk face-on.
+---
+
+The **Geometry** panel holds the five numbers that describe the disk on the sky: inclination, position angle, radius and centre.
+
+| Parameter | Meaning |
+|---|---|
+| Inclination | 0° is face-on, 90° is edge-on |
+| PA | Direction of the major axis, from North through East |
+| Radius | Outer radius of the analysis, in arcsec along the major axis |
+| Centre | Pixel coordinates, counted from 0 at the lower left |
+
+## Measure them
+
+**Find disk** looks for the brightest extended source, and measures the orientation and centre with [DiscoNet](/docs/science/disconet) and the radius from the emission. It gives an expected error for each. The command line makes the same measurement.
+
+**Optimize** refines a geometry that is already close, by looking for the one that makes the emission most symmetric. Use it for a disk that Find disk could not measure well.
+
+## Adjust them
+
+- Drag the yellow handles for the position angle and radius, the blue ones for the inclination, and the centre to move the ellipse.
+- **Draw** makes a new ellipse: drag along the major axis, then click to set the width.
+- Type exact values, or use the sliders.
+
+`Ctrl+Z` undoes any change. A geometry changed by hand no longer has the errors of Find disk.
+
+## Deproject
+
+**Deproject** computes everything in the plane of the disk:
+
+| Result | Shows |
+|---|---|
+| Deprojected | The disk as seen from above |
+| Polar | Azimuth against radius: rings become vertical bands |
+| Axisymmetric model | The mean radial profile, spread around the disk |
+| Residuals | Deprojected minus model: arcs, spirals and other asymmetries |
+
+Open them from **Widgets → Result Images**, or with the eye in the Image List. In the polar map, azimuth 0° is the major axis and grows towards the minor axis.
+
+If you change the geometry afterwards, press **Deproject** again.
+
+## Is the geometry right?
+
+The polar map and the residuals show it. This is the same disk with the right geometry, and with one value changed at a time:
+
+![Polar maps and residuals of AS 209 with the right geometry, and with a wrong inclination, position angle and centre](/images/wrong-geometry.webp)
+
+| What you see | What to correct |
+|---|---|
+| Straight bands, and residuals without a large pattern | Nothing |
+| Bands that wave **twice** around the disk | Inclination or position angle |
+| Bands that wave **once**, with one bright side and one dark side | Centre |
+
+You can practise in [the demo](/docs/start/demo).
+
+A few arcs in the residuals can be real. HD 163296 has one beside its inner ring, and it stays when the geometry is right.
+
+## Limits
+
+<Callout type="warn" title="Deprojection does not add detail">
+It assumes a flat, thin disk, and it stretches an image that already has a limited resolution. The result is an interpretation of the data. Check any narrow or faint feature in the original image before you trust it.
+</Callout>
+
+### What it assumes
+
+- **The disk is flat and thin.** Height, warps and flared surfaces are not corrected. Thick disks and disks seen almost edge-on come out distorted.
+- **There is one centre, one inclination and one position angle** for the whole disk.
+- **The disk is round.** An oval that is real cannot be told from a tilted circle.
+
+### What is lost
+
+**Resolution along the minor axis.** A tilted disk looks shorter in that direction, so the telescope saw it with less detail there. Stretching it back cannot recover that detail. It stretches the beam and the noise too, by 1 / cos *i*. This is the same narrow, round ring seen at different inclinations:
+
+| Inclination | Stretch | Width along the major axis | Width along the minor axis | Width in the radial profile |
+|---:|---:|---:|---:|---:|
+| 0° | 1.00× | 6.9 px | 6.9 px | 7.0 px |
+| 30° | 1.15× | 6.9 px | 7.6 px | 7.3 px |
+| 45° | 1.41× | 6.9 px | 8.6 px | 7.7 px |
+| 60° | 2.00× | 6.9 px | 11.2 px | 8.8 px |
+| 70° | 2.92× | 6.9 px | 15.7 px | 10.2 px |
+| 80° | 5.76× | 7.1 px | 29.5 px | 13.6 px |
+
+<small>Simulated ring, 4.7 pixels wide, with a round beam of 5 pixels.</small>
+
+So a ring that looks wider and fainter along the minor axis can be perfectly even. In the profile, rings of very tilted disks look wider and gaps shallower than they are.
+
+**A little sharpness, from interpolation.** The new pixels fall between the old ones, so their values are estimated from the neighbours. This lowers the peak of the narrowest features, by an amount that depends on how many pixels cover the beam. These are the losses for a source as narrow as the beam, in the interface:
+
+| Pixels across the beam | Mean loss at the peak | Worst case |
+|---:|---:|---:|
+| 3 | 9.5% | 14.3% |
+| 5 | 3.6% | 5.4% |
+| 8 | 1.4% | 2.1% |
+| 10 | 0.9% | 1.4% |
+
+Features wider than the beam lose less. Neighbouring pixels of the result also share information, so they are not independent measurements.
+
+### What does not change
+
+The total flux and the flux inside each radius are summed on the **original pixels**, not on the deprojected image. DISCO never changes your FITS file.

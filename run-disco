@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+DISCO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$DISCO_ROOT/DISCO_Source_Git"
+if [ ! -f disco/static/index.html ]; then
+  printf '%s\n' 'Build the interface first: cd DISCO_Source_Git/client && npm ci && npm run build'
+  exit 1
+fi
+export PYTHONPATH="$DISCO_ROOT/DISCO_Source_Git${PYTHONPATH:+:$PYTHONPATH}"
+exec python -m disco.main gui

@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --color-fd-background: #ffffff;
+  --color-fd-foreground: #1d1a26;
+  --color-fd-muted: #f5f3f9;
+  --color-fd-muted-foreground: #645d74;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #1d1a26;
+  --color-fd-card: #faf9fc;
+  --color-fd-card-foreground: #1d1a26;
+  --color-fd-border: #e5e0ee;
+  --color-fd-primary: #741fc7;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #f1edf7;
+  --color-fd-secondary-foreground: #1d1a26;
+  --color-fd-accent: #efe6fb;
+  --color-fd-accent-foreground: #4d1391;
+  --color-fd-ring: #a855f7;
+}
+
+/* The greys of the application. */
+.dark {
+  --color-fd-background: #16131c;
+  --color-fd-foreground: #ece9f2;
+  --color-fd-muted: #211d2a;
+  --color-fd-muted-foreground: #a9a2b8;
+  --color-fd-popover: #211d2a;
+  --color-fd-popover-foreground: #ece9f2;
+  --color-fd-card: #1d1925;
+  --color-fd-card-foreground: #ece9f2;
+  --color-fd-border: #332d40;
+  --color-fd-primary: #c08cfb;
+  --color-fd-primary-foreground: #1a0b2e;
+  --color-fd-secondary: #2a2535;
+  --color-fd-secondary-foreground: #ece9f2;
+  --color-fd-accent: #33264a;
+  --color-fd-accent-foreground: #e6d5ff;
+  --color-fd-ring: #a855f7;
+}
+.dark #nd-sidebar { --color-fd-muted: #262130; --color-fd-secondary: #2a2535; --color-fd-muted-foreground: #a9a2b8; }
+
+html { scrollbar-gutter: stable; }
+html > body[data-scroll-locked] { margin-right: 0 !important; --removed-body-scroll-bar-size: 0 !important; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { letter-spacing: -0.015em; }
+
+.brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.05rem; letter-spacing: 0; }
+.brand img { width: 1.6rem; height: 1.6rem; }
+.prose img { border-radius: 0.6rem; border: 1px solid var(--color-fd-border); }
+.prose td { vertical-align: top; }
+.prose .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 0.25rem; }

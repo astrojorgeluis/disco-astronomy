@@ -1,0 +1,43 @@
+---
+title: What the errors mean
+description: What each error includes, how it was checked, and what it leaves out.
+---
+
+All errors are 1σ unless noted.
+
+| Quantity | The error includes | It leaves out |
+|---|---|---|
+| Inclination, PA | What DiscoNet expects of its own answer, plus 1° because real disks are less regular than simulated ones | Warps, thick disks, strong asymmetries |
+| Centre | A quarter of the inclination error, as a fraction of the radius | Pointing of the telescope |
+| R68, R90 | A tenth of the beam, 2% of the radius, and the flux that may hide in the noise | Emission that the interferometer filtered out |
+| Flux | Noise of the image over the area, and the calibration | Filtered emission |
+| Dust mass | Flux and distance | Temperature, opacity and optical depth, which usually matter more |
+| Gaussian fit | The fit | The beam, the choice of how many, and the [widening by deprojection](/docs/interface/geometry#what-is-lost) |
+
+`Rout` has no error because it is a choice: the radius used for the analysis.
+
+## Two errors in the radial profile
+
+**Error estimate** comes from the scatter of the pixels around each ring. It grows with noise and with real asymmetries.
+
+**Geometry error** answers another question: how would the profile change if the orientation and centre were slightly off? DISCO moves each by its error in both directions, measures the profile again and adds the changes in quadrature.
+
+It peaks where the profile is steep, because a wrong geometry blurs rings. Unlike the first, it moves neighbouring radii together. Do not add it to the first when you fit a model point by point; use it to judge whether a narrow ring or a shallow gap is safe.
+
+## Noise and calibration
+
+The noise of a flux comes from the spread of the sky around the disk, and takes into account that pixels within a beam are not independent. The scatter of 100 empty apertures agreed with it within 25%.
+
+The calibration error, 10% by default, affects every flux of an observation in the same direction. When you compare two regions of the same image, use the noise alone.
+
+## How they were checked
+
+On simulated disks with known answers that had no part in training or adjusting: 65% of the measured R68 and 80% of the R90 fall within the error, and over 90% within twice the error. For orientations, see the [comparison with DSHARP](/docs/science/validation).
+
+## Warnings
+
+DISCO warns when the orientation is uncertain by more than about 8°, when another source is in the field, when the emission is lopsided or reaches the edge, when one side reaches further than the other, when the disk is seen at more than 68°, and when more than a quarter of the flux could be hidden in the noise. Take these seriously: the number beside the warning may be far from the truth.
+
+The one for disks **almost edge-on** is different: the measurement may be right. It says that an image cannot tell a thin disk from a thicker and more tilted one.
+
+No warning is not a guarantee. See [when it fails](/docs/science/validation#when-it-fails).

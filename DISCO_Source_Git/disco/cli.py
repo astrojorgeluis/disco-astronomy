@@ -1,42 +1,75 @@
-import sys
 import os
+import sys
+
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-import re
-import warnings
 import argparse
 import csv
-import numpy as np
-import torch   
+import re
+import threading
+import warnings
+from concurrent.futures import Future
+from concurrent.futures import TimeoutError as Unanswered
+
 import matplotlib
+import numpy as np
+
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-from astropy.io import fits
-from astropy.wcs import WCS
-from astropy.wcs import FITSFixedWarning
-from astropy.wcs.utils import pixel_to_skycoord, skycoord_to_pixel
-from astropy.coordinates import SkyCoord
-from astropy.time import Time
 import astropy.units as u
-from disco.core.cnn_inference import DiscoNet, predict_with_cnn
-from disco.core.optimization import (geometric_loss, auto_tune_geometry_hybrid, estimate_geometry_errors, refine_center_geometry)
+import matplotlib.pyplot as plt
+from astropy.coordinates import SkyCoord
+from astropy.io import fits
+from astropy.wcs import FITSFixedWarning
+
+from disco import __version__
+from disco.core.cnn_inference import load_model
+from disco.core.disk_measure import disk_radii, measure_disk
+from disco.core.dust import KAPPA, TEMPERATURE, dust_mass, dust_mass_error
+from disco.core.fits_io import default_rmin
 from disco.core.fits_utils import (
-    get_alma_beam, deconvolve_beams, make_gaussian_kernel_casa,
-    find_center_robust, auto_detect_parameters, extract_profile,
-    save_debug_deproj_center, measure_rout_deproj, refine_center_local,
-    deg_to_sex, pixel_to_icrs, icrs_to_pixel, get_obs_epoch,
-    query_gaia_proper_motion, apply_proper_motion_correction,
-    normalize_flux_units, resolve_restfrq,
-    _ASTROQUERY_AVAILABLE
+    apply_proper_motion_correction,
+    auto_detect_parameters,
+    deconvolve_beams,
+    extract_profile,
+    find_center_robust,
+    get_obs_epoch,
+    icrs_to_pixel,
+    make_gaussian_kernel_casa,
+    normalize_flux_units,
+    pixel_to_icrs,
+    query_gaia_source,
+    resolve_restfrq,
+    save_debug_deproj_center,
 )
+from disco.core.science import (
+    DiskFrame,
+    add_flux_noise,
+    background_noise,
+    cumulative_apertures,
+    fit_profile,
+    geometry_error,
+    unit_contract,
+)
+from disco.core.units import get_pixel_scale_arcsec, mjy_to_tb
+
 warnings.filterwarnings("ignore", category=FITSFixedWarning)
-from scipy.ndimage import (
-    map_coordinates, gaussian_filter, gaussian_filter1d,
-    zoom, center_of_mass, binary_fill_holes, label
-)
-from scipy.optimize import minimize, differential_evolution
 from scipy.signal import fftconvolve
 from tqdm import tqdm
 
+GAIA_TIMEOUT = 60
+
+
+def in_background(function, *values):
+    """Run a query in a thread that never keeps the program from ending."""
+    future = Future()
+
+    def work():
+        try:
+            future.set_result(function(*values))
+        except Exception as exc:
+            future.set_exception(exc)
+
+    threading.Thread(target=work, daemon=True).start()
+    return future
 
 
 def discover_groups(base_dir, mode="file"):
@@ -54,50 +87,33 @@ def discover_groups(base_dir, mode="file"):
         raise ValueError(f"Unknown grouping mode: {mode!r}")
 
     groups = []
-    base_dir = os.path.abspath(os.path.expanduser(base_dir))
-
-    for root, _, files in os.walk(base_dir):
-        fits_files = sorted(
-            os.path.join(root, f)
-            for f in files
-            if f.lower().endswith((".fits", ".fit"))
-        )
-        if not fits_files:
-            continue
-
-        parent_name = os.path.basename(os.path.dirname(root))
-        dir_label = os.path.basename(root.rstrip(os.sep)) or "group"
-
-        if mode == "file":
-            for fpath in fits_files:
-                stem = os.path.splitext(os.path.basename(fpath))[0]
-                groups.append({
-                    "name": stem,
-                    "files": [fpath],
-                    "output_dir": os.path.join(os.path.dirname(fpath), stem),
-                })
-        elif mode == "dir":
-            groups.append({
-                "name": dir_label,
-                "files": fits_files,
-                "output_dir": os.path.join(root, dir_label),
-            })
-        else:
-            grouped = {}
-            for fpath in fits_files:
-                stem = os.path.splitext(os.path.basename(fpath))[0]
-                parts = re.split(r'_?[Bb]and_?\d+', stem, maxsplit=1)
-                prefix = parts[0].rstrip('_') if parts[0] else stem
-                grouped.setdefault(prefix, []).append(fpath)
-            for prefix, group_files in grouped.items():
-                group_name = f"{parent_name}_{prefix}" if parent_name else prefix
-                groups.append({
-                    "name": group_name,
-                    "files": sorted(group_files),
-                    "output_dir": os.path.join(root, prefix),
-                })
-
+    for root, _, files in os.walk(os.path.abspath(os.path.expanduser(base_dir))):
+        fits_files = sorted(os.path.join(root, f) for f in files if f.lower().endswith((".fits", ".fit")))
+        if fits_files:
+            groups.extend(group_files(root, fits_files, mode))
     return groups
+
+
+def group_files(root, fits_files, mode="file"):
+    """Groups of the files of one folder; see :func:`discover_groups`."""
+    def stem(path):
+        return os.path.splitext(os.path.basename(path))[0]
+
+    if mode == "file":
+        return [{"name": stem(f), "files": [f], "output_dir": os.path.join(root, stem(f))} for f in fits_files]
+    if mode == "dir":
+        label = os.path.basename(root.rstrip(os.sep)) or "group"
+        return [{"name": label, "files": fits_files, "output_dir": os.path.join(root, label)}]
+    grouped = {}
+    for path in fits_files:
+        parts = re.split(r'_?[Bb]and_?\d+', stem(path), maxsplit=1)
+        grouped.setdefault(parts[0].rstrip('_') if parts[0] else stem(path), []).append(path)
+    parent = os.path.basename(os.path.dirname(root))
+    return [{
+        "name": f"{parent}_{prefix}" if parent else prefix,
+        "files": sorted(files),
+        "output_dir": os.path.join(root, prefix),
+    } for prefix, files in grouped.items()]
 
 
 def resolve_geometry_ref(temp_data, ref):
@@ -129,6 +145,126 @@ def resolve_geometry_ref(temp_data, ref):
     return hits[0]
 
 
+def measure_flux(item, incl, pa, rout):
+    """Flux inside growing ellipses, as measured in the interactive analysis."""
+    frame = DiskFrame(item["header"], item["cx"], item["cy"], incl, pa)
+    radius = np.arange(int(np.floor(rout / frame.scale)) + 1) * frame.scale
+    flux = cumulative_apertures(item["data"], frame, radius, unit_contract(item["header"], frame.area))
+    return add_flux_noise(flux, item["header"], frame, item["noise"])
+
+
+def _number(value, spec):
+    return "" if value is None or not np.isfinite(value) else format(value, spec)
+
+
+FLUXCAL = 10.0  # percent, the uncertainty of the flux scale usual for ALMA
+SUMMARY = "DISCO_summary.csv"
+SUMMARY_COLUMNS = [
+    "group", "filename", "method", "inclination_deg", "inclination_err", "pa_deg", "pa_err",
+    "center_ra_deg", "center_dec_deg", "center_err_arcsec", "bmaj_arcsec", "bmin_arcsec", "bpa_deg", "snr",
+    "rout_arcsec", "r68_arcsec", "r68_err", "r90_arcsec", "r90_err", "flux_jy", "flux_noise", "flux_err",
+    "freq_ghz", "freq_source",
+    "distance_pc", "distance_err", "distance_source", "r68_au", "r68_au_err", "r90_au", "r90_au_err",
+    "dust_mass_mearth", "dust_mass_err", "dust_mass_cooler", "dust_mass_warmer",
+    "dust_temperature_k", "dust_kappa_cm2_g", "warning", "file",
+]  # fmt: skip
+
+
+def undetected_row(group, item):
+    """Summary of an image in which no disk was found: only what the file says."""
+    return {
+        **dict.fromkeys(SUMMARY_COLUMNS, ""), "group": group, "filename": item["filename"], "method": "not detected",
+        "bmaj_arcsec": f"{item['bmaj']:.4f}", "bmin_arcsec": f"{item['bmin']:.4f}",
+        "warning": "No emission stands out from the noise.", "file": os.path.abspath(item["filepath"]),
+    }  # fmt: skip
+
+
+def _degrees(value, error):
+    return f"{value:.1f}°" + (f" ± {error:.1f}°" if error is not None else "")
+
+
+def update_summary(path, rows):
+    """One row per image. Rows of images that were not processed again are kept."""
+    new = {row["file"]: {key: "" if value is None else value for key, value in row.items()} for row in rows}
+    kept = []
+    if os.path.exists(path):
+        with open(path, newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            if reader.fieldnames != SUMMARY_COLUMNS:
+                raise ValueError(f"{path} has other columns. Rename or move it to write a new summary.")
+            kept = [new.pop(row["file"], row) for row in reader]
+    with open(path + ".tmp", "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, SUMMARY_COLUMNS)
+        writer.writeheader()
+        writer.writerows([*kept, *new.values()])
+    os.replace(path + ".tmp", path)
+
+
+def parse_frequencies(values):
+    """``--freq 225`` for every image, or ``--freq Band_6=225 --freq Band_8=405`` by file name."""
+    parsed = []
+    for value in values or []:
+        name, _, number = value.rpartition("=")
+        try:
+            ghz = float(number)
+        except ValueError:
+            ghz = 0.0
+        if not 1 <= ghz <= 20000:
+            raise ValueError(f"--freq expects GHz or NAME=GHz, not {value!r}")
+        parsed.append((name.lower(), ghz * 1e9))
+    return parsed
+
+
+def write_flux_csv(path, bands):
+    """Intensity in image units and cumulative flux at every radius."""
+    with open(path, mode="w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        header = []
+        for label, d in bands.items():
+            header += [f"R_{label}_arcsec", f"I_{label}_{d['unit']}", f"IErr_{label}_{d['unit']}", f"Flux_{label}_Jy",
+                       f"IGeoErr_{label}_{d['unit']}"]
+        writer.writerow(header)
+        for i in range(max((len(d["r"]) for d in bands.values()), default=0)):
+            row = []
+            for d in bands.values():
+                if i >= len(d["r"]):
+                    row += [""] * 5
+                    continue
+                flux = d["flux"]["flux_jy"]
+                row += [
+                    f"{d['r'][i]:.6f}",
+                    _number(d["native"][i], ".6e"),
+                    _number(d["native_err"][i], ".6e"),
+                    _number(flux[i], ".6e") if i < len(flux) else "",
+                    _number(d["geometry_err"][i], ".6e") if d["geometry_err"] is not None else "",
+                ]
+            writer.writerow(row)
+
+
+def write_gaussians_csv(path, bands):
+    """Gaussian components of each profile; their number is found automatically."""
+    with open(path, mode="w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow([
+            "filename", "component", "kind", "unit", "amplitude", "amplitude_err", "peak_radius_arcsec",
+            "peak_radius_err", "fwhm_arcsec", "fwhm_err", "background", "status",
+        ])
+        for d in bands.values():
+            fit = d["fit"]
+            if fit["status"] != "success":
+                writer.writerow([d["filename"], *[""] * 10, fit["reason"]])
+                continue
+            for n, c in enumerate(fit["components"], 1):
+                e = c["errors"]
+                writer.writerow([
+                    d["filename"], n, c["kind"], d["unit"],
+                    _number(c["amplitude"], ".6e"), _number(e["amplitude"], ".2e"),
+                    _number(c["peak_radius"], ".5f"), _number(e["peak_radius"], ".5f"),
+                    _number(c["fwhm"], ".5f"), _number(e["fwhm"], ".5f"),
+                    _number(fit["background"], ".6e"), "success",
+                ])
+
+
 def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
     tqdm.write(f"\n{'='*60}")
     tqdm.write(f"[START] Group: {group_name}  ({len(files_to_process)} file(s))")
@@ -137,6 +273,7 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
     pbar = tqdm(total=5, desc=f"Pipeline [{group_name}]", leave=False, dynamic_ncols=True)
 
     pbar.set_postfix_str("Phase 1/5: Reading FITS")
+    frequencies = parse_frequencies(getattr(args, "freq", None))
     temp_data     = []
     max_auto_rout = 0.0
 
@@ -158,26 +295,46 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
                         break
                 if raw is None:
                     raise ValueError("No 2D image HDU found")
-                data = np.nan_to_num(np.asarray(raw, dtype=np.float32))
-
-                data, header, unit_warns = normalize_flux_units(data, header)
+                raw = np.asarray(raw, dtype=np.float32)
+                # Before blank pixels become zeros: those are not sky.
+                try:
+                    found = measure_disk(raw, header, cnn_model)
+                except ValueError as exc:
+                    found = None
+                    tqdm.write(f"[WARN] {filename}: automatic geometry unavailable ({exc})")
+                # The noise and the image must be in the same units from here on.
+                raw, header, unit_warns = normalize_flux_units(raw, header)
+                data = np.nan_to_num(raw)
                 for msg in unit_warns:
                     tqdm.write(f"[WARN] {filename}: {msg}")
 
-                if header.get('CDELT2') is None or abs(float(header.get('CDELT2', 0) or 0)) == 0:
-                    tqdm.write(f"[WARN] {filename}: CDELT2 missing/zero — using 0.03 deg/pix fallback (likely wrong).")
                 _rf, rf_fallback, rf_src = resolve_restfrq(header)
+                if rf_fallback:
+                    given = next((hz for name, hz in frequencies if name in filename.lower()), None)
+                    if given:
+                        header["RESTFRQ"] = given
+                        _rf, rf_fallback, rf_src = given, False, "--freq"
                 if rf_fallback:
                     tqdm.write(
                         f"[WARN] {filename}: RESTFRQ/FREQ axis missing — "
-                        f"Tb conversion uses 230 GHz default (source={rf_src})."
+                        f"Tb conversion uses 230 GHz default (source={rf_src}). Set it with --freq."
                     )
 
-                pixel_scale = abs(header.get('CDELT2', 0.03)) * 3600
-                cx, cy      = find_center_robust(data, pixel_scale, header)
+                pixel_scale = get_pixel_scale_arcsec(header)
+                if found:
+                    cx, cy = found["cx"], found["cy"]
+                    noise  = background_noise(raw, header, cx, cy, found["incl"], found["pa"], found["rout"])
+                else:
+                    cx, cy = find_center_robust(data, pixel_scale, header)
+                    noise  = None
+                raw = None
 
-                auto_rmin, auto_rout, bmaj = auto_detect_parameters(data, header, pixel_scale, cx, cy)
+                bmaj = header.get('BMAJ', 0) * 3600
                 bmin = header.get('BMIN', 0) * 3600
+                if found:
+                    auto_rmin, auto_rout = default_rmin(header), found["rout"]
+                else:
+                    auto_rmin, auto_rout, bmaj = auto_detect_parameters(data, header, pixel_scale, cx, cy)
                 max_auto_rout = max(max_auto_rout, auto_rout)
 
                 temp_data.append({
@@ -186,7 +343,9 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
                     "pixel_scale": pixel_scale, "cx": cx, "cy": cy,
                     "auto_rmin": auto_rmin, "auto_rout": auto_rout,
                     "bmaj": bmaj, "bmin": bmin,
-                    "obs_epoch": get_obs_epoch(header)
+                    "found": found, "noise": noise,
+                    "obs_epoch": get_obs_epoch(header),
+                    "freq": _rf, "freq_source": "assumed" if rf_fallback else rf_src,
                 })
         except Exception as e:
             tqdm.write(f"[ERROR] Failed to read {filename}: {str(e)}")
@@ -194,7 +353,7 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
     if not temp_data:
         tqdm.write(f"[WARN] No readable FITS files for group '{group_name}'. Skipping.")
         pbar.close()
-        return
+        return []
 
     best_score   = -1
     best_img_idx = 0
@@ -204,6 +363,9 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
         edge = np.concatenate([d[:10, :].ravel(), d[-10:, :].ravel(),
                                d[:, :10].ravel(), d[:, -10:].ravel()])
         rms  = np.nanstd(edge)
+        if item["noise"]:
+            # The border may be blank: the sky around the disk gives the real noise.
+            rms = item["noise"]["stddev"]
         snr  = np.nanmax(d) / rms if rms > 0 else 0
         item["snr"] = snr
 
@@ -211,6 +373,8 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
         bmin_as  = item["bmin"] if item["bmin"] > 0 else bmaj_as
         beam_area = bmaj_as * bmin_as
         score = snr / (beam_area ** 1.5) if beam_area > 0 and snr > 3.0 else 0.0
+        if not item["found"]:
+            score = min(score, 0.0)  # An image without a disk cannot give the geometry.
 
         if score > best_score:
             best_score   = score
@@ -228,12 +392,49 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
             return
 
     best_item    = temp_data[best_img_idx]
-    geom_rout    = max_auto_rout
     unified_rout = args.rout if args.rout is not None else max_auto_rout
     final_rmin   = args.rmin if args.rmin > 0.0 else best_item["auto_rmin"]
 
     ref_ra, ref_dec = None, None
-    pmra_gaia, pmdec_gaia, gaia_sep = None, None, None
+    star, gaia_problem, asked = None, None, None
+
+    def gaia():
+        """The star, waiting for the query the first time it is needed."""
+        nonlocal star, gaia_problem, asked
+        if asked is not None:
+            try:
+                star = asked.result(timeout=GAIA_TIMEOUT)
+            except ConnectionError as exc:
+                gaia_problem = str(exc)
+            except Unanswered:
+                gaia_problem = f"Gaia did not answer in {GAIA_TIMEOUT} s"
+            asked = None
+        return star
+
+    def has_own_centre(item):
+        own = item["found"]
+        return bool(own) and own["method"] == "network" and own["incl_err"] < 6
+
+    def place_on(ra, dec):
+        """Centre the images that have no centre of their own on a position of the reference.
+
+        Between bands the pointing can be off by more than the star moves, so the
+        centre measured in each image comes first, and Gaia only fills in.
+        """
+        best_epoch = best_item.get("obs_epoch", None)
+        for item in temp_data:
+            if item is best_item or has_own_centre(item):
+                continue
+            try:
+                apply_ra, apply_dec = ra, dec
+                item_epoch = item.get("obs_epoch", None)
+                if best_epoch is not None and item_epoch is not None and gaia():
+                    dt_yr = item_epoch.jyear - best_epoch.jyear
+                    apply_ra, apply_dec = apply_proper_motion_correction(ra, dec, star["pmra"], star["pmdec"], dt_yr)
+                item["cx"], item["cy"] = icrs_to_pixel(item["header"], apply_ra, apply_dec)
+            except Exception:
+                pass
+
     ra_vals, dec_vals, snr_weights = [], [], []
     for item in temp_data:
         try:
@@ -254,140 +455,71 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
         )) % 360.0)
         ref_dec = float(np.sum(np.array(dec_vals) * w))
 
-        pmra_gaia, pmdec_gaia, gaia_sep = query_gaia_proper_motion(ref_ra, ref_dec)
-
-        best_epoch = best_item.get("obs_epoch", None)
-        for item in temp_data:
-            if item is best_item:
-                continue
+        if best_item["found"]:
             try:
-                apply_ra, apply_dec = ref_ra, ref_dec
-                if pmra_gaia is not None and best_epoch is not None:
-                    item_epoch = item.get("obs_epoch", None)
-                    if item_epoch is not None:
-                        dt_yr = item_epoch.jyear - best_epoch.jyear
-                        apply_ra, apply_dec = apply_proper_motion_correction(
-                            ref_ra, ref_dec, pmra_gaia, pmdec_gaia, dt_yr
-                        )
-                px, py = icrs_to_pixel(item["header"], apply_ra, apply_dec)
-                item["cx"], item["cy"] = px, py
+                ref_ra, ref_dec = pixel_to_icrs(best_item["header"], best_item["cx"], best_item["cy"])
             except Exception:
                 pass
+        # Gaia may take long to answer: ask now and go on.
+        asked = in_background(query_gaia_source, ref_ra, ref_dec)
+        place_on(ref_ra, ref_dec)
 
     pbar.update(1)
 
     pbar.set_postfix_str("Phase 2/5: Optimizing Geometry")
-    cnn_i, cnn_p = None, None
+    found = best_item["found"]
+    forced = args.incl is not None and args.pa is not None
     if (args.incl is None) ^ (args.pa is None):
         tqdm.write(
             "[WARN] --incl and --pa must both be set to skip optimization. "
             "Ignoring the unpaired flag and running geometry optimization."
         )
-    if args.incl is not None and args.pa is not None:
-        master_incl, master_pa, err_incl, err_pa = args.incl, args.pa, 0.0, 0.0
+    if forced:
+        master_incl, master_pa, err_incl, err_pa = args.incl, args.pa, None, None
     else:
-        if cnn_model:
-            cnn_context_rad = geom_rout * 1.1
-            geom_rmin = max(final_rmin, 1.5 * best_item["bmaj"])
-
-            incl, pa, cnn_i, cnn_p, dx, dy = auto_tune_geometry_hybrid(
-                best_item["data"], best_item["header"], best_item["pixel_scale"],
-                best_item["cx"], best_item["cy"],
-                cnn_model, cnn_context_rad, geom_rmin
-            )
-
-            try:
-                new_cx = best_item["cx"] + dx
-                new_cy = best_item["cy"] + dy
-                ref_ra, ref_dec = pixel_to_icrs(best_item["header"], new_cx, new_cy)
-                best_item["cx"], best_item["cy"] = new_cx, new_cy
-                best_epoch = best_item.get("obs_epoch", None)
-                for item in temp_data:
-                    if item is best_item:
-                        continue
-                    try:
-                        apply_ra, apply_dec = ref_ra, ref_dec
-                        if pmra_gaia is not None and best_epoch is not None:
-                            item_epoch = item.get("obs_epoch", None)
-                            if item_epoch is not None:
-                                dt_yr = item_epoch.jyear - best_epoch.jyear
-                                apply_ra, apply_dec = apply_proper_motion_correction(
-                                    ref_ra, ref_dec, pmra_gaia, pmdec_gaia, dt_yr
-                                )
-                        px, py = icrs_to_pixel(item["header"], apply_ra, apply_dec)
-                    
-                        item["cx"], item["cy"] = px, py
-                    except Exception:
-                        item["cx"] += dx
-                        item["cy"] += dy
-            except Exception:
-                for item in temp_data:
-                    item["cx"] += dx
-                    item["cy"] += dy
+        if found:
+            incl, pa = found["incl"], found["pa"]
         else:
-            pad      = 500
-            d_pad    = np.pad(best_item["data"], pad, mode='constant', constant_values=0)
-            crop_rad = int((geom_rout / best_item["pixel_scale"]) * 1.5) + 10
-            dc = d_pad[int(best_item["cy"]) + pad - crop_rad : int(best_item["cy"]) + pad + crop_rad,
-                       int(best_item["cx"]) + pad - crop_rad : int(best_item["cx"]) + pad + crop_rad]
-            bounds = [
-                (0.0, 85.0),
-                (0.0, 180.0),
-                (-15.0, 15.0),
-                (-15.0, 15.0),
-            ]
-            res = minimize(
-                geometric_loss,
-                x0=[30.0, 45.0, 0.0, 0.0],
-                args=(dc, crop_rad, crop_rad, crop_rad,
-                    final_rmin / best_item["pixel_scale"],
-                    geom_rout / best_item["pixel_scale"],
-                    150, 1),
-                method="L-BFGS-B",
-                bounds=bounds,
-                options={"maxiter": 400, "ftol": 1e-8},
+            tqdm.write(
+                f"[WARN] {best_item['filename']}: no emission stands out from the noise, so there is no disk to measure. "
+                "Give --incl, --pa and --rout to extract its profile anyway."
             )
-            incl, pa = float(np.clip(res.x[0], 0.0, 85.0)), float(res.x[1] % 180)
+            pbar.close()
+            return [undetected_row(group_name, item) for item in temp_data] if args.csv == "on" else []
 
         master_incl, master_pa = float(incl), float(pa)
     pbar.update(1)
 
     pbar.set_postfix_str("Phase 3/5: Estimating Errors")
-    if args.incl is None or args.pa is None:
-        err_incl, err_pa = estimate_geometry_errors(
-            best_item["data"], best_item["pixel_scale"],
-            best_item["cx"], best_item["cy"],
-            master_incl, master_pa,
-            final_rmin, geom_rout
-        )
+    if not forced and found and found["incl_err"] is not None:
+        err_incl, err_pa = found["incl_err"], found["pa_err"]
+    elif not forced:
+        err_incl = err_pa = None  # The outline does not know its errors.
 
+    # Images centred on their own: say how far that is from the position of the reference.
+    for item in temp_data:
+        if item is best_item or not has_own_centre(item) or ref_ra is None:
+            continue
+        try:
+            x, y = icrs_to_pixel(item["header"], *pixel_to_icrs(best_item["header"], best_item["cx"], best_item["cy"]))
+        except Exception:
+            continue
+        apart = np.hypot(item["cx"] - x, item["cy"] - y) * item["pixel_scale"]
+        if apart > 0.3 * item["bmaj"]:
+            tqdm.write(
+                f"[INFO] {item['filename']}: the disk is {apart:.3f}\" from its position in "
+                f"{best_item['filename']}. Each image is measured about its own centre."
+            )
+
+    # Every image in the common geometry, before any smoothing.
+    for item in temp_data:
+        item["radii"] = item["noise"] and disk_radii(
+            item["data"], item["header"], item["cx"], item["cy"], master_incl, master_pa,
+            item["auto_rout"], item["noise"],
+        )
     if args.rout is None:
-        rout_deproj = measure_rout_deproj(
-            best_item["data"], best_item["header"],
-            best_item["pixel_scale"], best_item["cx"], best_item["cy"],
-            master_incl, master_pa, rmin=final_rmin
-        )
-
-        ratio = max_auto_rout / (rout_deproj + 1e-6)
-        incl_factor = np.clip((master_incl - 60.0) / 30.0, 0.0, 1.0)
-        w_deproj = 0.60 - 0.25 * incl_factor
-        w_heur   = 1.0 - w_deproj
-
-        if ratio > 1.5 and master_incl < 55.0:
-            unified_rout = rout_deproj * 1.15
-            fusion_mode  = "deproj×1.15"
-        elif ratio > 1.5 and master_incl >= 55.0:
-            unified_rout = 0.50 * rout_deproj * 1.15 + 0.50 * max_auto_rout
-            fusion_mode  = "mean (high-incl)"
-        elif ratio < 0.8:
-            unified_rout = max_auto_rout
-            fusion_mode  = "heuristic"
-        else:
-            unified_rout = w_deproj * rout_deproj + w_heur * max_auto_rout
-            fusion_mode  = "weighted mean"
-
-        bmaj_ref = best_item["bmaj"]
-        unified_rout = max(unified_rout, bmaj_ref * 1.5, 0.10)
+        reached = [item["radii"]["rout"] for item in temp_data if item["radii"]]
+        unified_rout = max(max(reached, default=max_auto_rout), best_item["bmaj"] * 1.5)
 
     tqdm.write(
         f"[RESULT] Reference : {best_item['filename']}"
@@ -395,29 +527,48 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
         f"  |  Beam: {best_item['bmaj']:.3f}\""
     )
     tqdm.write(
-        f"         Geometry  : i = {master_incl:.1f}° ± {err_incl:.1f}°"
-        f"  |  PA = {master_pa:.1f}° ± {err_pa:.1f}°"
+        f"         Geometry  : i = {_degrees(master_incl, err_incl)}  |  PA = {_degrees(master_pa, err_pa)}"
     )
     tqdm.write(
         f"         Extent    : Rout = {unified_rout:.3f}\"  |  Rmin = {final_rmin:.3f}\""
-        + (f"  [{fusion_mode}]" if args.rout is None else "  [forced]")
+        + ("  [forced]" if args.rout is not None else "")
     )
-    if cnn_model and cnn_i is not None:
-        tqdm.write(f"         CNN prior : i = {cnn_i:.1f}°  |  PA = {cnn_p:.1f}°")
+    size = best_item["radii"]
+    if size and size["r90"]:
+        tqdm.write(f"         Disk size : R68 = {size['r68']:.3f} ± {size['r68_err']:.3f}\""
+                   f"  |  R90 = {size['r90']:.3f} ± {size['r90_err']:.3f}\"  (beam removed)")
+    elif size:
+        tqdm.write("         Disk size : under three beams across, not measured")
+    if not forced and found:
+        source = "DiscoNet" if found["method"] == "network" else "outline of the emission"
+        tqdm.write(f"         Method    : {source}")
+        if found["warning"]:
+            tqdm.write(f"[WARN] {best_item['filename']}: {found['warning']}")
     if ref_ra is not None:
         center_coord = SkyCoord(ra=ref_ra * u.deg, dec=ref_dec * u.deg, frame='icrs')
         tqdm.write(
             f"         Center    : RA = {center_coord.ra.to_string(unit=u.hour, sep=':', precision=3)}"
             f"  |  Dec = {center_coord.dec.to_string(sep=':', precision=2)}  (ICRS)"
         )
-    if pmra_gaia is not None:
+    if gaia():
         tqdm.write(
-            f"         Gaia PM   : pmRA = {pmra_gaia:.3f} mas/yr"
-            f"  |  pmDec = {pmdec_gaia:.3f} mas/yr"
-            f"  |  match = {gaia_sep:.2f}\""
+            f"         Gaia PM   : pmRA = {star['pmra']:.3f} mas/yr"
+            f"  |  pmDec = {star['pmdec']:.3f} mas/yr"
+            f"  |  match = {star['separation']:.2f}\""
         )
-    elif _ASTROQUERY_AVAILABLE and ref_ra is not None:
-        tqdm.write(f"         Gaia PM   : no match within 3\" — PM correction skipped")
+    elif gaia_problem:
+        tqdm.write(f"         Gaia PM   : not checked, {gaia_problem}")
+    elif ref_ra is not None:
+        tqdm.write("         Gaia PM   : no match within 3\" — PM correction skipped")
+    distance, distance_err, distance_source = getattr(args, "distance", None), None, "--distance"
+    if distance is None:
+        distance, distance_err = (star["distance"], star["distance_err"]) if star else (None, None)
+        distance_source = "Gaia DR3 parallax" if distance else None
+        if star and not distance:
+            tqdm.write("         Distance  : the Gaia parallax is not reliable. Set it with --distance.")
+    if distance:
+        error = f" ± {distance_err:.1f}" if distance_err else ""
+        tqdm.write(f"         Distance  : {distance:.1f}{error} pc  ({distance_source})")
 
     pbar.update(1)
 
@@ -433,7 +584,62 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
             out_png, title=f"{group_name} | i={master_incl:.1f} PA={master_pa:.1f}"
         )
 
-    if args.homobeam == 'on':
+    # Flux is measured on the images as they are, before any smoothing.
+    if args.csv == 'on':
+        for img in temp_data:
+            img["flux"] = measure_flux(img, master_incl, master_pa, unified_rout)
+        rows, tdust, kappa = [], getattr(args, "tdust", TEMPERATURE), getattr(args, "kappa", KAPPA)
+        fluxcal = getattr(args, "fluxcal", FLUXCAL)
+        for img in temp_data:
+            header, radii = img["header"], img["radii"] or {}
+            flux = img["flux"]["flux_jy"][-1] if img["flux"]["flux_jy"] else None
+            noise = img["flux"]["flux_noise_jy"][-1] if flux and img["flux"].get("flux_noise_jy") else None
+            flux_err = img["flux_err"] = np.hypot(noise, fluxcal / 100 * flux) if noise is not None else None
+            if flux and flux_err:
+                tqdm.write(f"         Flux      : {flux * 1e3:.4g} ± {flux_err * 1e3:.2g} mJy  ({img['filename']},"
+                           f" noise {noise * 1e3:.2g} mJy and calibration {fluxcal:g}%)")
+            known = img["freq_source"] != "assumed"
+            mass = img["dust_mass"] = dust_mass(flux, distance, img["freq"], tdust, kappa) if known else None
+            mass_err = dust_mass_error(mass, flux, flux_err, distance, distance_err)
+            # The temperature is assumed: what the mass would be with others as likely.
+            cooler, warmer = (dust_mass(flux, distance, img["freq"], tdust * k, kappa) if mass else None for k in (0.75, 1.5))
+            if mass:
+                error = f" ± {mass_err:.2g}" if mass_err else ""
+                tqdm.write(f"         Dust mass : {mass:.3g}{error} M_earth  ({img['filename']}, {tdust:g} K, if optically thin;"
+                           f" {cooler:.3g} at {tdust * 0.75:g} K, {warmer:.3g} at {tdust * 1.5:g} K)")
+            try:
+                ra, dec = pixel_to_icrs(header, img["cx"], img["cy"])
+            except Exception:
+                ra = dec = None
+            own = img["found"] or {}
+            rows.append({
+                "group": group_name, "filename": img["filename"],
+                "method": "forced" if forced else {"network": "DiscoNet", "outline": "outline"}[found["method"]],
+                "inclination_deg": f"{master_incl:.3f}", "inclination_err": "" if forced else _number(err_incl, ".3f"),
+                "pa_deg": f"{master_pa:.3f}", "pa_err": "" if forced else _number(err_pa, ".3f"),
+                "center_ra_deg": _number(ra, ".8f"), "center_dec_deg": _number(dec, ".8f"),
+                "center_err_arcsec": _number(own.get("centre_err"), ".4f") if has_own_centre(img) else "",
+                "bmaj_arcsec": f"{img['bmaj']:.4f}", "bmin_arcsec": f"{img['bmin']:.4f}",
+                "bpa_deg": _number(header.get("BPA"), ".2f"), "snr": f"{img['snr']:.1f}",
+                "rout_arcsec": f"{unified_rout:.4f}",
+                **{name: _number(radii.get(key), ".4f") for key, name in (
+                    ("r68", "r68_arcsec"), ("r68_err", "r68_err"), ("r90", "r90_arcsec"), ("r90_err", "r90_err"))},
+                "flux_jy": _number(flux, ".6e"), "flux_noise": _number(noise, ".2e"), "flux_err": _number(flux_err, ".2e"),
+                "freq_ghz": f"{img['freq'] / 1e9:.4f}" if known else "", "freq_source": img["freq_source"] if known else "",
+                "distance_pc": _number(distance, ".3f"), "distance_err": _number(distance_err, ".3f"),
+                "distance_source": distance_source if distance else "",
+                **{f"{key}_au": _number(radii[key] * distance, ".2f") if radii.get(key) and distance else ""
+                   for key in ("r68", "r90")},
+                **{f"{key}_au_err": _number(np.hypot(radii[f"{key}_err"] * distance, radii[key] * (distance_err or 0)), ".2f")
+                   if radii.get(key) and distance else "" for key in ("r68", "r90")},
+                "dust_mass_mearth": _number(mass, ".4g"), "dust_mass_err": _number(mass_err, ".2g"),
+                "dust_mass_cooler": _number(cooler, ".4g"), "dust_mass_warmer": _number(warmer, ".4g"),
+                "dust_temperature_k": f"{tdust:g}" if mass else "", "dust_kappa_cm2_g": f"{kappa:g}" if mass else "",
+                "warning": own.get("warning"), "file": os.path.abspath(img["filepath"]),
+            })
+
+    # A single image has no other beam to match: smooth it only if asked to.
+    if args.homobeam == 'on' and (len(temp_data) > 1 or args.beam is not None):
         try:
             if args.beam is not None:
                 t_bmaj, t_bmin, t_bpa = args.beam, args.beam, 0.0
@@ -483,7 +689,6 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
     max_pts  = 0
 
     for img in sorted(temp_data, key=lambda x: snr_map[x["filename"]], reverse=True):
-        band_bmaj = img["bmaj"]
 
         lbl = img["filename"]
         m   = re.search(r'(Band_\d+)', lbl, re.IGNORECASE)
@@ -507,7 +712,27 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
         ax.plot(r_plot, y_norm_clip, lw=2.5, label=lbl)
 
         lbl_clean = lbl.replace(' ', '_')
+        if lbl_clean in csv_data:
+            # Two images of one band: name them by their files.
+            lbl_clean = os.path.splitext(img["filename"])[0]
+        factor = float(mjy_to_tb(np.array([1.0]), img["header"])[0])
+        native, native_err = y_plot / factor, err_plot / factor
+        moved = geometry_error(
+            img["data"], img["header"], img["cx"], img["cy"], master_incl, master_pa, r_plot, native,
+            err_incl, err_pa, (img.get("found") or {}).get("centre_err"),
+        ) if args.csv == "on" and len(r_plot) else None
         csv_data[lbl_clean] = {
+            'unit': re.sub(r'[^A-Za-z0-9]+', '_', str(img["header"].get("BUNIT", "") or "unknown")),
+            'native': native,
+            'native_err': native_err,
+            'geometry_err': moved,
+            'flux': img.get("flux"),
+            'flux_err': img.get("flux_err"),
+            'radii': img["radii"] or {},
+            'fit': fit_profile(r_plot, native, 0.0, float(r_plot[-1]), 0, img["bmaj"], native_err)
+            if args.csv == 'on' and len(r_plot) else None,
+            'freq': img["freq"],
+            'freq_source': img["freq_source"],
             'filename': img["filename"],
             'snr': snr_map[img["filename"]],
             'cx': img["cx"],
@@ -533,7 +758,7 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
     ax.grid(True, which='both', color='gray', alpha=0.3, linestyle='--')
     ax.set_title(
         f"Radial Profiles — {group_name}\n"
-        f"i={master_incl:.1f}°±{err_incl:.1f}°   PA={master_pa:.1f}°±{err_pa:.1f}°",
+        f"i = {_degrees(master_incl, err_incl)}   PA = {_degrees(master_pa, err_pa)}",
         fontweight='bold', fontsize=13
     )
     ax.legend(fontsize=10)
@@ -548,26 +773,32 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
             ellipse_smaj = unified_rout
             ellipse_smin = unified_rout * np.cos(np.radians(master_incl))
 
-            with open(os.path.join(output_dir, f"RP_{group_name}_global.csv"), mode='w', newline='') as f:
+            with open(os.path.join(output_dir, f"RP_{group_name}_global.csv"), mode='w', newline="", encoding="utf-8") as f:
                 writer = csv.writer(f)
                 writer.writerow(["parameter", "value", "uncertainty"])
                 writer.writerow(["Rout_arcsec",         f"{unified_rout:.4f}",  ""])
                 writer.writerow(["Rmin_arcsec",         f"{final_rmin:.4f}",   ""])
-                writer.writerow(["Inclination_deg",     f"{master_incl:.3f}",  f"{err_incl:.3f}"])
-                writer.writerow(["PA_deg",              f"{master_pa:.3f}",    f"{err_pa:.3f}"])
+                writer.writerow(["Inclination_deg",     f"{master_incl:.3f}",  _number(err_incl, ".3f")])
+                writer.writerow(["PA_deg",              f"{master_pa:.3f}",    _number(err_pa, ".3f")])
                 writer.writerow(["Ellipse_smaj_arcsec", f"{ellipse_smaj:.4f}", ""])
                 writer.writerow(["Ellipse_smin_arcsec", f"{ellipse_smin:.4f}", ""])
                 if ref_ra is not None:
                     writer.writerow(["Center_RA_deg",  f"{ref_ra:.8f}",  ""])
                     writer.writerow(["Center_Dec_deg", f"{ref_dec:.8f}", ""])
-                if pmra_gaia is not None:
-                    writer.writerow(["Gaia_pmRA_masyr",   f"{pmra_gaia:.4f}",  ""])
-                    writer.writerow(["Gaia_pmDec_masyr",  f"{pmdec_gaia:.4f}", ""])
-                    writer.writerow(["Gaia_match_arcsec", f"{gaia_sep:.4f}",   ""])
+                    if has_own_centre(best_item):
+                        writer.writerow(["Center_err_arcsec", f"{best_item['found']['centre_err']:.4f}", ""])
+                if star:
+                    writer.writerow(["Gaia_pmRA_masyr",   f"{star['pmra']:.4f}",  ""])
+                    writer.writerow(["Gaia_pmDec_masyr",  f"{star['pmdec']:.4f}", ""])
+                    writer.writerow(["Gaia_match_arcsec", f"{star['separation']:.4f}",   ""])
+                if distance:
+                    writer.writerow(["Distance_pc", f"{distance:.3f}", _number(distance_err, ".3f")])
 
-            with open(os.path.join(output_dir, f"RP_{group_name}_bands.csv"), mode='w', newline='') as f:
+            with open(os.path.join(output_dir, f"RP_{group_name}_bands.csv"), mode='w', newline="", encoding="utf-8") as f:
                 writer = csv.writer(f)
-                writer.writerow(["filename", "snr", "cx_pix", "cy_pix", "bmaj_arcsec", "bmin_arcsec", "peak_Tb_K"])
+                writer.writerow(["filename", "snr", "cx_pix", "cy_pix", "bmaj_arcsec", "bmin_arcsec", "peak_Tb_K",
+                                 "flux_Jy", "flux_err_Jy", "freq_GHz", "freq_source",
+                                 "R68_arcsec", "R68_err", "R90_arcsec", "R90_err"])
                 for d in csv_data.values():
                     writer.writerow([
                         d['filename'],
@@ -576,10 +807,18 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
                         f"{d['cy']:.2f}",
                         f"{d['bmaj']:.4f}",
                         f"{d['bmin']:.4f}",
-                        f"{d['max_flux']:.6e}"
+                        f"{d['max_flux']:.6e}",
+                        _number(d['flux']['flux_jy'][-1], ".6e") if d['flux']['flux_jy'] else "",
+                        _number(d['flux_err'], ".2e"),
+                        f"{d['freq'] / 1e9:.4f}",
+                        d['freq_source'],
+                        *(_number(d['radii'].get(key), ".4f") for key in ("r68", "r68_err", "r90", "r90_err")),
                     ])
 
-            with open(os.path.join(output_dir, f"RP_{group_name}_profile.csv"), mode='w', newline='') as f:
+            write_flux_csv(os.path.join(output_dir, f"RP_{group_name}_flux.csv"), csv_data)
+            write_gaussians_csv(os.path.join(output_dir, f"RP_{group_name}_gaussians.csv"), csv_data)
+
+            with open(os.path.join(output_dir, f"RP_{group_name}_profile.csv"), mode='w', newline="", encoding="utf-8") as f:
                 writer = csv.writer(f)
                 header_row = []
                 for lbl_clean in csv_data.keys():
@@ -609,6 +848,7 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
 
     pbar.update(1)
     pbar.close()
+    return rows if args.csv == 'on' else []
 
 
 def main():
@@ -629,7 +869,7 @@ def main():
         "--ref",
         default=None,
         help=(
-            "FITS used for CNN + hybrid geometry (filename, unique substring, "
+            "FITS used for the automatic geometry (filename, unique substring, "
             "or path). Must match exactly one file in each group. "
             "Ignored for angles if both --incl and --pa are set."
         ),
@@ -639,12 +879,30 @@ def main():
     parser.add_argument("--incl",      type=float, default=None,  help="Force inclination (deg)")
     parser.add_argument("--pa",        type=float, default=None,  help="Force PA (deg)")
     parser.add_argument("--beam",      type=float, default=None,  help="Force target beam resolution (arcsec)")
-    parser.add_argument("--homobeam", type=str,   default="on",  choices=["on", "off"], help="Toggle beam homogenization")
-    parser.add_argument("--csv",       type=str,   default="off", choices=["on", "off"], help="Export CSV data")
+    parser.add_argument("--homobeam", type=str,   default="on",  choices=["on", "off"], help="Convolve the images of a group to one beam (a single image only with --beam)")
+    parser.add_argument("--csv",       type=str,   default="off", choices=["on", "off"], help=f"Export CSV data, and {SUMMARY} with one row per image")
+    parser.add_argument("--freq", action="append", default=None, metavar="GHz",
+                        help="Frequency of the images whose header has none: a number, or NAME=GHz by file name (repeatable)")
+    parser.add_argument("--distance", type=float, default=None, help="Distance in pc (default: Gaia parallax)")
+    parser.add_argument("--fluxcal", type=float, default=FLUXCAL, help="Uncertainty of the flux calibration in percent")
+    parser.add_argument("--tdust", type=float, default=TEMPERATURE, help="Dust temperature in K for the dust mass")
+    parser.add_argument("--kappa", type=float, default=KAPPA,
+                        help="Dust opacity at 230 GHz in cm2 per gram of dust; it grows linearly with frequency")
     parser.add_argument("--debug",     type=str,   default="off", choices=["on", "off"], help="Save debug deprojected image")
     parser.add_argument("-y", "--yes", action="store_true",
                         help="Escape hatch: skip confirmation (prefer answering y at the prompt)")
+    parser.add_argument("--version", action="version", version=f"DISCO {__version__}")
     args = parser.parse_args()
+    try:
+        parse_frequencies(args.freq)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if not 0 <= args.fluxcal <= 100:
+        parser.error("--fluxcal must be between 0 and 100")
+    for name in ("distance", "tdust", "kappa"):
+        value = getattr(args, name)
+        if value is not None and not (np.isfinite(value) and value > 0):
+            parser.error(f"--{name} must be positive")
 
     print("\n" + "-"*60)
     print("WARNING: DISCO will now scan for and process FITS files.")
@@ -662,39 +920,22 @@ def main():
             print("[ERROR] Non-interactive session: pass --yes to confirm FITS scanning.")
             sys.exit(1)
 
-    cnn_model  = None
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    model_path = os.path.join(BASE_DIR, "models", "disco_model_stable.pth")
-
-    if os.path.exists(model_path):
-        try:
-            ckpt = torch.load(model_path, map_location='cpu', weights_only=True)
-            cnn_model = DiscoNet(n_out=5)
-            state = ckpt["model_state"] if isinstance(ckpt, dict) else ckpt
-            cnn_model.load_state_dict(state)
-            cnn_model.eval()
-            print("[INFO] CNN model loaded.")
-        except Exception as e:
-            print(f"[WARN] CNN model load failed: {e}. Falling back to analytical geometry.")
-    else:
-        print("[WARN] Model file not found. Falling back to analytical geometry.")
+    cnn_model = None
+    try:
+        cnn_model = load_model()
+        print("[INFO] DiscoNet loaded." if cnn_model else "[WARN] DiscoNet weights not found. Using the outline of the disk.")
+    except Exception as e:
+        print(f"[WARN] DiscoNet could not be loaded: {e}. Using the outline of the disk.")
 
     direct_groups = []
     name_ids = []
+    given = {}  # Files named one by one, by folder: the shell expands patterns to them.
     if args.identifier:
         for ident in args.identifier:
             ident = ident.strip(",")
             abs_ident = os.path.abspath(os.path.expanduser(ident))
             if os.path.isfile(abs_ident) and abs_ident.lower().endswith((".fits", ".fit")):
-                stem = os.path.splitext(os.path.basename(abs_ident))[0]
-                parts = re.split(r'_?[Bb]and_?\d+', stem, maxsplit=1)
-                prefix = parts[0].rstrip('_') if parts[0] else stem
-                out_dir = os.path.join(os.path.dirname(abs_ident), prefix)
-                direct_groups.append({
-                    "name": prefix,
-                    "files": [abs_ident],
-                    "output_dir": out_dir,
-                })
+                given.setdefault(os.path.dirname(abs_ident), []).append(abs_ident)
             elif os.path.isdir(abs_ident):
                 found = discover_groups(abs_ident, mode=args.group)
                 if found:
@@ -703,6 +944,8 @@ def main():
                     print(f"[WARN] No FITS files under directory: {abs_ident}")
             else:
                 name_ids.append(ident)
+        for root, files in given.items():
+            direct_groups.extend(group_files(root, sorted(set(files)), args.group))
 
     if direct_groups and not name_ids:
         groups = direct_groups
@@ -739,12 +982,19 @@ def main():
 
     print(f"[INFO] Found {len(groups)} group(s) to process.\n")
 
+    summarised = 0
     for group in tqdm(groups, desc="Total Groups", unit="group", dynamic_ncols=True):
         try:
-            run_pipeline(group["files"], group["name"], group["output_dir"], args, cnn_model)
+            rows = run_pipeline(group["files"], group["name"], group["output_dir"], args, cnn_model)
+            if rows:
+                # After every group, so that an interrupted run keeps what it measured.
+                update_summary(SUMMARY, rows)
+                summarised += len(rows)
         except Exception as e:
             tqdm.write(f"[ERROR] Processing failed for group '{group['name']}': {e}")
 
+    if summarised:
+        print(f"\n[INFO] {summarised} image(s) in {os.path.abspath(SUMMARY)}")
     print("\n[INFO] Pipeline execution completed.")
 
 

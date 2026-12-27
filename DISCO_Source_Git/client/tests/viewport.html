@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><title>DISCO viewport validation</title>
+<style>body{margin:0;font:13px system-ui;background:#202b3b;color:white}nav{height:32px;display:flex;align-items:center;gap:12px;padding:0 8px}iframe{display:block;border:0;width:1280px;height:720px}button{font:inherit}</style></head>
+<body><nav>Validation viewport <button onclick="resizeViewer(1280,720)">1280 × 720</button><button onclick="resizeViewer(1920,1080)">1920 × 1080</button><output>1280 × 720</output></nav>
+<iframe title="DISCO test viewport" src="/"></iframe>
+<script>function resizeViewer(w,h){const frame=document.querySelector('iframe');frame.style.width=w+'px';frame.style.height=h+'px';document.querySelector('output').textContent=w+' × '+h;}</script>
+</body></html>

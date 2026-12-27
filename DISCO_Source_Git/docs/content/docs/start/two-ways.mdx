@@ -1,0 +1,51 @@
+---
+title: Interface or command line
+description: The two ways to use DISCO, what each one does, and which to choose.
+---
+
+DISCO is one program with two ways in. Both come with the same installation, run the same code and **measure the same numbers**.
+
+| | Interface | Command line |
+|---|---|---|
+| Start it with | `disco-start gui` | `disco-start image.fits --csv on` |
+| Best for | Looking at one disk, checking it, making figures | Measuring many disks in the same way |
+| Works by | Pressing buttons in your browser | One command, also in scripts and on servers |
+| Leaves | The figures and tables that you export | A folder of tables and plots |
+
+## What each one has
+
+| | Interface | Command line |
+|---|:---:|:---:|
+| **Both** | | |
+| Find the disk; measure centre, inclination and PA | ✓ | ✓ |
+| Use a geometry that you already know | ✓ | ✓ |
+| Radial profile with errors | ✓ | ✓ |
+| Rings fitted with Gaussians | ✓ | ✓ |
+| Size, flux and dust mass | ✓ | ✓ |
+| Distance from Gaia | With a button | By itself |
+| **Only in the interface** | | |
+| See the deprojected disk, polar map, model and residuals | ✓ | |
+| Draw or drag the ellipse, and refine it with Optimize | ✓ | |
+| Contours, regions, statistics and cuts | ✓ | |
+| Figures as PNG, PDF or SVG, and results as FITS | ✓ | |
+| Save the session and continue later | ✓ | |
+| **Only on the command line** | | |
+| A whole folder with one command | | ✓ |
+| One table with every disk, `DISCO_summary.csv` | | ✓ |
+| Several bands with one orientation and one common beam | | ✓ |
+
+The command line can also save a small image of each deprojected disk, to check the fit: `--debug on`.
+
+## Use them together
+
+A good way to work with a survey:
+
+1. **Measure everything** with the command line.
+2. **Read the `warning` column** of `DISCO_summary.csv`.
+3. **Open the doubtful ones** in the interface, look at the residuals, and correct the ellipse.
+4. **Run those again** with your angles: `disco-start AS209 --incl 34.9 --pa 85.8 --csv on`.
+
+<Cards>
+  <Card title="Start the interface" href="/docs/interface/starting" />
+  <Card title="Use the command line" href="/docs/cli/usage" />
+</Cards>
