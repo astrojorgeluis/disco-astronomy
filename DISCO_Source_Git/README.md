@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/astrojorgeluis/disco-astronomy/main/DISCO_Source_Git/assets/disco-logo-dark.svg">
-    <img src="https://raw.githubusercontent.com/astrojorgeluis/disco-astronomy/main/DISCO_Source_Git/assets/disco-logo.svg" alt="DISCO" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="https://astrojorgeluis.github.io/disco-astronomy/readme/disco-logo-dark.svg">
+    <img src="https://astrojorgeluis.github.io/disco-astronomy/readme/disco-logo.svg" alt="DISCO" width="420">
   </picture>
 </p>
 
@@ -10,7 +10,7 @@
 <p align="center">See protoplanetary disks face-on, and measure their rings, size and flux.</p>
 
 <p align="center">
-  <a href="https://pypi.org/project/disco-astronomy/"><img src="https://img.shields.io/pypi/v/disco-astronomy?color=7a2fe0" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/disco-astronomy/"><img src="https://img.shields.io/pypi/v/disco-astronomy?color=7a2fe0&cacheSeconds=3600" alt="PyPI version"></a>
   <a href="https://pypi.org/project/disco-astronomy/"><img src="https://img.shields.io/badge/python-3.10%2B-7a2fe0" alt="Python 3.10 or newer"></a>
   <a href="https://doi.org/10.5281/zenodo.19999239"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19999239-e0369a" alt="DOI"></a>
   <a href="https://github.com/astrojorgeluis/disco-astronomy/blob/main/LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-ff9a1f" alt="MIT licence"></a>
@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <a href="https://astrojorgeluis.github.io/disco-astronomy/videos/demo.mp4"><img src="https://raw.githubusercontent.com/astrojorgeluis/disco-astronomy/main/DISCO_Source_Git/assets/disco_demo.webp" alt="DISCO at work: it finds a disk, shows it from above, measures its rings, and measures a whole folder from the command line" width="880"></a>
+  <a href="https://astrojorgeluis.github.io/disco-astronomy/videos/demo.mp4"><img src="https://astrojorgeluis.github.io/disco-astronomy/readme/disco_demo.webp" alt="DISCO at work: it finds a disk, shows it from above, measures its rings, and measures a whole folder from the command line" width="880"></a>
 </p>
 
 <p align="center"><sub>Images: DSHARP, <a href="https://doi.org/10.3847/2041-8213/aaf741">Andrews et al. 2018</a></sub></p>
@@ -43,7 +43,7 @@ Both come with the same installation, share the same code and give the same numb
 
 ## What you get
 
-![The results for HD 143006: deprojected disk, axisymmetric model, residuals, polar map, radial profile and flux inside each radius](https://raw.githubusercontent.com/astrojorgeluis/disco-astronomy/main/DISCO_Source_Git/docs/public/images/products.webp)
+![The results for HD 143006: deprojected disk, axisymmetric model, residuals, polar map, radial profile and flux inside each radius](https://astrojorgeluis.github.io/disco-astronomy/images/products.webp)
 
 | Result | What it tells you | Interface | Command line |
 |---|---|:---:|:---:|
@@ -91,7 +91,7 @@ disco-start gui
 
 The panels can be moved, and there are seven colour themes, in dark and light.
 
-![The radial analysis: the profile of HD 163296 with its rings fitted by Gaussians, beside the disk](https://raw.githubusercontent.com/astrojorgeluis/disco-astronomy/main/DISCO_Source_Git/docs/public/images/radial.webp)
+![The radial analysis: the profile of HD 163296 with its rings fitted by Gaussians, beside the disk](https://astrojorgeluis.github.io/disco-astronomy/images/radial.webp)
 
 Close the tab or the window when you finish, and the program stops by itself a few seconds later.
 
