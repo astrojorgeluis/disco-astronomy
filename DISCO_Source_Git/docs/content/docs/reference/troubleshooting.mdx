@@ -1,0 +1,68 @@
+---
+title: When something goes wrong
+description: Common problems and what to do about each one.
+---
+
+## Starting
+
+### The browser does not open
+
+Copy the address from the terminal into the browser. On a server without a screen, see [Data on another computer](/docs/interface/starting#data-on-another-computer).
+
+### The address ends in 8001, not 8000
+
+Port 8000 is busy, perhaps with another DISCO. Both work, but the settings and the last session belong to each address. Close the first one if you do not need it.
+
+### The page says that DISCO has stopped
+
+The program in the terminal ended. Run `disco-start gui` again and choose **File → Reopen Last Session**.
+
+## Finding the disk
+
+### Find disk warns about the orientation
+
+The disk may be small compared with the beam, faint, uneven or almost edge-on. The error shows how far the answer may be off. Compare the ellipse with the rings, and [look at the polar map](/docs/interface/geometry#is-the-geometry-right).
+
+### It says that another disk may touch this one
+
+The emission reaches further on one side. A neighbour pulls the ellipse towards it: use **Draw** to fit only one of the disks. A long arc or a spiral can look the same, and then you can keep the result.
+
+### It says that the disk is almost edge-on
+
+The answer is right if the disk is thin. If it is thick, its real inclination is higher. A single image cannot tell them apart, so mention it when you publish the angle.
+
+### It found another source
+
+DISCO takes the brightest extended source. Use **Draw** to put the ellipse over the other one. On the command line, give a cutout with only that source.
+
+### The command line says `not detected`
+
+No extended emission stands out from the noise. If you can see a disk, measure it in the interface, or give its orientation with `--incl`, `--pa` and `--rout`.
+
+### The position angle differs by 180° from a paper
+
+It is the same orientation. A continuum image shows the direction of the major axis, but not which end is moving away from us, so DISCO gives angles from 0° to 180°.
+
+## Missing results
+
+### There is no brightness temperature or dust mass
+
+The header has no frequency. Give it with `--freq` on the command line.
+
+### There is no distance
+
+Gaia has no reliable star at the centre of the disk, or there was no connection. Give the distance yourself, with `--distance` or in the dust mass panel.
+
+### R68 and R90 are empty
+
+The disk is less than three beams across. Its size cannot be separated from the blur of the beam.
+
+## Large images
+
+### The computer runs out of memory
+
+This can happen with several large images in one group. Use `--homobeam off`, or measure them one by one with `--group file`.
+
+## Tell us
+
+If your problem is not here, [open an issue](https://github.com/astrojorgeluis/disco-astronomy/issues) with the output of `disco-start --version`, what you did and what you saw. Do not attach unpublished data.

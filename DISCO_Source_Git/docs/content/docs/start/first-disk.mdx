@@ -1,0 +1,90 @@
+---
+title: Your first disk
+description: Open an image, measure its geometry and deproject it, step by step.
+---
+
+You need a continuum image in FITS format with its beam and coordinates in the header, as ALMA pipelines write them. To practise, the [DSHARP survey](https://almascience.eso.org/almadata/lp/DSHARP/) has public images. This page uses its HD 163296.
+
+## In the interface
+
+<Steps>
+<Step>
+
+### Start DISCO
+
+```bash
+disco-start gui
+```
+
+A browser tab opens. If it does not, use the address printed in the terminal. To [stop](/docs/interface/starting), close the tab.
+
+</Step>
+<Step>
+
+### Open the image
+
+Choose your file in the window that appears. Later, use **File → Open Image…** or `Alt+O`. DISCO only reads the file and never changes it.
+
+</Step>
+<Step>
+
+### Find the disk
+
+Press **Find disk** in the Geometry panel.
+
+![The ellipse of the disk over HD 163296, and its values in the Geometry panel](/images/find-disk.webp)
+
+The ellipse should lie along the rings. The panel shows the expected errors and the size of the disk. Read any warning: it says when the orientation is uncertain, when there are two sources, or when the outer disk may be hidden in the noise.
+
+The radius reaches the last faint emission, which may lie beyond the rings that you see. Here we lowered it from 2.03″ to 1.4″ to stay close to them.
+
+If the ellipse looks wrong, drag its handles. See [Geometry and deprojection](/docs/interface/geometry).
+
+</Step>
+<Step>
+
+### Deproject
+
+Press **Deproject**. The disk appears as it would be seen from above, beside the original, and the radial profile fills in.
+
+![HD 163296 as observed and with its rings made round, side by side](/images/deprojected.webp)
+
+A good geometry gives round rings, and straight bands in the polar map. If the bands wave, see [what to correct](/docs/interface/geometry#is-the-geometry-right).
+
+</Step>
+<Step>
+
+### Read the profile
+
+Move the cursor over the **Radial Profile**: a ring marks that radius on the images. **Gaussian Fit** finds the rings and gives their radius and width.
+
+</Step>
+<Step>
+
+### Keep the results
+
+- The arrow at the top of a chart panel saves its data as CSV.
+- **File → Export Image…** makes a figure.
+- **File → Save Workspace…** keeps everything, to continue another day.
+
+</Step>
+</Steps>
+
+## On the command line
+
+The same measurement, without the interface:
+
+```bash
+cd path/to/your/images
+disco-start HD163296_continuum.fits --csv on
+```
+
+DISCO asks before it starts, and then writes the profile, the tables and `DISCO_summary.csv`. See [Using the command line](/docs/cli/usage).
+
+## Next
+
+<Cards>
+  <Card title="Check the geometry" href="/docs/interface/geometry" />
+  <Card title="Fit the rings and get the dust mass" href="/docs/interface/profiles" />
+  <Card title="Know what each error means" href="/docs/science/errors" />
+</Cards>

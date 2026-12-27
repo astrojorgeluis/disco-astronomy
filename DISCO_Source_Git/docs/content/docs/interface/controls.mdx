@@ -1,0 +1,207 @@
+---
+title: Every button and option
+description: What each control of the interface does, panel by panel.
+---
+
+Most work needs four steps, from left to right:
+
+1. <Icon name="folder-open" />**Open** an image: `Alt+O`.
+2. <Icon name="search-around" />**Find disk**, in Geometry. Check the ellipse, and drag it if it does not fit.
+3. <Icon name="play" />**Deproject**, in the same panel. This fills the results, the profile and the flux.
+4. <Icon name="export" />**Read and export**: the arrow at the top of a chart saves its table, and `Alt+E` saves an image.
+
+The rest of this page is a reference. Point at any button in DISCO to see its name.
+
+## Menus
+
+| Menu | Entry | What it does |
+|---|---|---|
+| **File** | <Icon name="folder-open" />Open Image… | Choose a FITS file. DISCO never changes it |
+| | <Icon name="floppy-disk" /><Icon name="import" />Save Workspace…, Open Workspace… | Save the images, geometry, regions and layout to a file, and bring them back |
+| | <Icon name="history" />Reopen Last Session | Continue where you left off |
+| | <Icon name="export" />Export Image… | Save a view as PNG or FITS |
+| | <Icon name="cog" />Preferences… | Theme, colours, shortcuts and memory |
+| | <Icon name="document" />New Session | Close every image, region and extra panel |
+| **Edit** | <Icon name="undo" /><Icon name="redo" />Undo, Redo | They name the change that they undo |
+| **View** | <Icon name="layout" />Layouts | Five arrangements of the panels, and your own |
+| | <Icon name="lock" />Lock Panel Sizes | Prevent resizing by accident |
+| | <Icon name="tint" />Color Palette | The seven themes |
+| | <Icon name="zoom-to-fit" />Fit Entire Image, Fit Disk | Show all of the image, or only the disk |
+| **Widgets** | <Icon name="layout-circle" />Result Images | Open the deprojected disk, polar map, model or residuals |
+| | The other names | Open that panel, or bring it to the front |
+| **Help** | <Icon name="key" />Controls and Shortcuts… | See the shortcuts and change them |
+| | <Icon name="clean" />Special Themes | Six looks for fun |
+| | <Icon name="info-sign" />About DISCO | Open this website |
+
+## Toolbar
+
+These are its buttons, from left to right.
+
+| Files and history | |
+|---|---|
+| <Icon name="folder-open" />Open | Choose a FITS file |
+| <Icon name="floppy-disk" />Export | Save a view as PNG or FITS |
+| <Icon name="undo" />Undo | Point at it to see which change it undoes |
+| <Icon name="redo" />Redo | Bring that change back |
+
+| Drawing tool | Use it for |
+|---|---|
+| <Icon name="symbol-cross" />Point | Mark a position, and fix the X and Y profiles there |
+| <Icon name="minus" />Line | A straight cut through the image |
+| <Icon name="widget" />Rectangle | The flux and statistics of an area |
+| <Icon name="circle" />Ellipse | The same, with an ellipse |
+| <Icon name="ring" />Annulus | A ring |
+| <Icon name="pie-chart" />Sector | A part of a ring |
+| <Icon name="polygon-filter" />Polygon | An area of any shape |
+| <Icon name="path-search" />Polyline | A cut with corners |
+
+Each of the next buttons opens a panel, or brings it to the front:
+
+| Images and values | Disk analysis |
+|---|---|
+| <Icon name="properties" />Image List | <Icon name="layout-circle" />Geometry |
+| <Icon name="polygon-filter" />Region List | <Icon name="timeline-line-chart" />Radial Profile |
+| <Icon name="info-sign" />File Info | <Icon name="timeline-area-chart" />Cumulative Flux |
+| <Icon name="contrast" />Render Config | <Icon name="function" />Gaussian Fit |
+| <Icon name="heatmap" />Contours |  |
+| <Icon name="pulse" />X and Y Profile |  |
+| <Icon name="timeline-bar-chart" />Histogram |  |
+| <Icon name="calculator" />Statistics |  |
+
+At the right end are <Icon name="regression-chart" />**Measure RMS** and <Icon name="cog" />**Preferences**.
+
+Press the active tool again, or `Esc`, to go back to moving the image. Measure RMS lets you drag over an empty area to measure the noise.
+
+## On an image
+
+Point at an image and its own buttons appear at the lower right:
+
+| Button | What it does |
+|---|---|
+| <Icon name="hand" />Hand | Move the image, and select or edit regions |
+| <Icon name="zoom-in" /><Icon name="zoom-out" />Zoom in, Zoom out, 1:1 | 1:1 shows one image pixel on each screen pixel |
+| <Icon name="layout-circle" /><Icon name="zoom-to-fit" />Fit disk, Fit entire image | As in the View menu |
+| <Icon name="globe" />Globe | Change the axes between arcsec from the centre and RA / Dec |
+| <Icon name="grid" />Grid | Show or hide the coordinate grid |
+| <Icon name="cog" />Gear | Settings of this viewer |
+| <Icon name="floppy-disk" />Disk | Export this view |
+
+The settings have four tabs. **Pan & Zoom** takes an exact centre or field width. **Axes & Grid** has the coordinates, axes and grid. **Numbers & Labels** has the number format, the text sizes and your own titles. **Colors & Beam** has the colorbar and the beam.
+
+On a result, click its name to show another one in the same place, or drag its bar to move it elsewhere.
+
+## At the top of each panel
+
+| Button | What it does |
+|---|---|
+| <Icon name="export" />Arrow | Save the table of this chart |
+| <Icon name="link" /><Icon name="pin" />Link or pin | Choose the image that the panel follows. A pin means that it stays on one image |
+| <Icon name="unpin" />Float | Lift the panel over the others |
+| <Icon name="panel-window" />Window | Open it in a browser window, for a second screen |
+| <Icon name="panel-maximize" />Maximize | Fill the screen, and go back |
+
+## Geometry
+
+| Control | What it does |
+|---|---|
+| <Icon name="search-around" />**Find disk** | Finds the disk and measures its centre, orientation and radius |
+| <Icon name="draw" />**Draw** | Draw the ellipse yourself: drag along the major axis, then click to set the width |
+| **Show ellipse** | Show or hide it. It does not change the measurements |
+| **Axes** | The two axes and their handles |
+| **PA, Radius, Inclination, Centre** | The exact values. Yellow belongs to the major axis and blue to the minor one |
+| **Expected error, Disk size** | Appear after Find disk. R68 and R90 enclose 68% and 90% of the flux |
+| **Output field width** | How much sky the results cover, by default 2.3 times the radius. It is under **Output grid** |
+| <Icon name="predictive-analysis" />**Optimize** | Improves a geometry that is already close. It shows the new values, and you decide whether to apply them |
+| <Icon name="play" />**Deproject** | Computes every result with the values on screen. The line above it says how much the image is stretched: click it to read [what is lost](/docs/interface/geometry#limits) |
+
+More in [Geometry and deprojection](/docs/interface/geometry).
+
+## Render Config
+
+Colours only. The data never change.
+
+| Control | What it does |
+|---|---|
+| **90% … 100%** | Clip the colours so that this share of the pixels stays inside the range |
+| **Custom, Clip min, Clip max** | Your own range. You can also drag the red lines on the histogram |
+| **Image** | The image or result that these controls change |
+| **Scaling** | How intensity becomes colour. `asinh` or `log` show faint rings beside a bright centre; `linear` keeps proportions |
+| **Colormap, Invert colormap** | Eight colormaps, and their reverse |
+| **Symmetric around zero** | Only for residuals: the same colour strength above and below zero |
+| **Bias, Contrast** | Move the middle of the colours, and make the change softer or harder |
+| **NaN color** | Colour of the pixels without data |
+
+## Contours
+
+| Control | What it does |
+|---|---|
+| **Show contours** | For the image chosen in **Image** |
+| **Source image** | Take the contours from another image, for example from another band |
+| **Level units, Levels** | Multiples of the noise, or intensities of the image. Separate them with commas |
+| **Measure the RMS in** | The sky around the disk, or a region that you drew |
+| **Show the area on the image** | See where the noise was measured |
+| **Hide specks smaller than the beam** | Remove closed contours too small to be real |
+| **Line width, Color** | Their style |
+| **Apply to all images of this disk** | Copy everything to the original and its results |
+
+## Radial Profile
+
+| Control | What it does |
+|---|---|
+| **Radial intensity** | mJy/beam, or brightness temperature in K when the header has a frequency |
+| **Scale** | Linear or logarithmic. A logarithmic axis leaves out values at or below zero |
+| <Icon name="ring" />**Ring button** | Colour and style of the ring that marks a radius on the images |
+| **Error estimate** | Shade the error from the scatter around each ring |
+| **Geometry error** | Shade how much the profile could change if the geometry is slightly wrong |
+
+## Gaussian Fit
+
+| Control | What it does |
+|---|---|
+| **Gaussians** | How many. **Auto-detect** decides it from the profile |
+| **Min r, Max r, Full range** | The part of the profile to fit |
+| **Background** | None, constant, or a straight line, for **Fit from table** |
+| **Detect and fit** | Find the Gaussians again |
+| **Fit from table** | Start from the values of the table |
+| <Icon name="add" />**Add** | Draw a new Gaussian on the chart |
+| <Icon name="pulse" />**Residual** | Draw the data minus the fit |
+| <Icon name="unlock" />**Lock** | Hold that value during the fit |
+| <Icon name="cross" />**Cross** | Remove that Gaussian |
+
+In the table, a **Ring** is a peak or a shoulder, **Centre** is the emission in the middle, and **Extended** is the smooth disk under the rings.
+
+## Cumulative Flux
+
+| Control | What it does |
+|---|---|
+| **mJy, Jy** | The unit |
+| **Calibration** | Uncertainty of the flux scale, 10% unless you change it |
+| **Dust mass** | Click to open it: distance, frequency, temperature and opacity |
+| <Icon name="search" />**From Gaia** | Ask the Gaia archive for the distance. It sends only the coordinates of the disk centre |
+
+## X Profile, Y Profile and Line Profile
+
+| Control | What it does |
+|---|---|
+| **Image, Cut** | The image to cut, and the direction: X or Y at the cursor, or a line that you drew |
+| <Icon name="zoom-in" /><Icon name="zoom-out" /><Icon name="zoom-to-fit" />**Zoom buttons** | The third one returns to the field of the image |
+| <Icon name="equals" />**Same zoom** | The X and Y profiles zoom together |
+| <Icon name="locate" />**Target** | Keep the cursor in the middle of both |
+
+## Lists and statistics
+
+| Panel | What it has |
+|---|---|
+| <Icon name="properties" />**Image List** | Click an image to work on it. **C** shows its contours and **XY** makes it move with the others. The eye <Icon name="eye-open" /> shows a result, and the cross <Icon name="cross" /> closes an image without deleting the file |
+| <Icon name="polygon-filter" />**Region List** | Select, hide, lock, duplicate and delete regions, and read or write DS9 files. <Icon name="layers" /> shows a region on the other images too |
+| <Icon name="edit" />**Region Configuration** | Exact coordinates, name and colour of the selected region |
+| <Icon name="calculator" />**Statistics** | Noise, RMS, mean, peak and flux of a region or of the whole image. **Use RMS for contours** draws contours at 3, 5 and 10 times that noise |
+| <Icon name="timeline-bar-chart" />**Histogram** | How many pixels have each intensity |
+| <Icon name="info-sign" />**File Info** | The FITS header |
+| <Icon name="cross" />**Cursor Info** | Position and intensity under the cursor |
+| <Icon name="console" />**Log** | What you did. **Export reproducible script** writes it as Python |
+| <Icon name="dashboard" />**Performance** | Speed of the drawing on your computer |
+
+## Preferences
+
+Three pages: **Appearance** has the theme, the colours and the charts. **Image viewer** has the cursor, the ellipse and the memory. **Controls and shortcuts** has every [shortcut](/docs/interface/shortcuts).

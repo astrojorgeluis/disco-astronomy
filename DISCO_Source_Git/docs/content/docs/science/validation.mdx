@@ -1,0 +1,134 @@
+---
+title: Accuracy
+description: How far DISCO is from the truth, when it fails, and how long it takes.
+---
+
+In short:
+
+- On **good images** the orientation is right within about 1°, and the sizes within a few percent.
+- It fails mostly on **faint** disks, **small** disks and disks seen almost **face-on**. In four of every five failures, DISCO gives a warning.
+- **Check two cases yourself**: thick disks seen almost edge-on, and two disks that touch. They can be wrong by more than 10°. DISCO warns about most of them, not all.
+- Measuring a disk takes about **one second**.
+
+## Against published values
+
+The 18 single disks of the [DSHARP survey](https://almascience.eso.org/almadata/lp/DSHARP/), with no adjustment. The network had seen only simulated disks.
+
+![DISCO against the published values of 18 disks: the inclinations follow the line of equality except in Elias 20 and Sz 114, half of the orientations differ by less than 1.1 degrees, and the sizes and fluxes differ by a few percent](/images/accuracy/dsharp.webp)
+
+- The disk planes differ by 1.1° in the median, and by 5° or less in every disk except Sz 114. That disk is nearly face-on and its beam is twice as long as wide.
+- Elias 20 is the only one clearly beyond the errors: 3.4 times the published one and that of DISCO combined. Its rings are rounder with the value of DISCO.
+- Near face-on, the position angle is poorly defined, so a large difference in PA can be a small difference in orientation.
+
+<details>
+<summary>The values of every disk</summary>
+
+Each cell reads **published / DISCO**.
+
+| Disk | Inclination (°) | PA (°) | R95 (au) | Flux (mJy) |
+|---|---|---|---|---|
+| AS209 | 34.97 / 34.9 | 85.76 / 85.8 | 139 / 134 | 288 / 257 |
+| DoAr25 | 67.4 / 67.1 | 110.6 / 110.7 | 165 / 156 | 246 / 240 |
+| DoAr33 | 41.8 / 41.1 | 81.1 / 82.5 | 27 / 26 | 35 / 35 |
+| Elias20 | 49 / 54.0 | 153.2 / 154.0 | 64 / 62 | 104 / 102 |
+| Elias24 | 29 / 29.7 | 45.7 / 44.4 | 136 / 134 | 352 / 364 |
+| Elias27 | 56.2 / 56.8 | 118.8 / 118.2 | 254 / 231 | 330 / 329 |
+| GWLup | 38.7 / 38.5 | 37.6 / 38.6 | 105 / 99 | 89 / 88 |
+| HD142666 | 62.22 / 61.8 | 162.11 / 162.0 | 59 / 58 | 130 / 131 |
+| HD143006 | 18.6 / 20.4 | 169 / 164.8 | 82 / 81 | 59 / 58 |
+| HD163296 | 46.7 / 46.5 | 133.33 / 133.5 | 169 / 162 | 715 / 707 |
+| IMLup | 47.5 / 50.8 | 144.5 / 144.0 | 264 / 269 | 253 / 249 |
+| MYLup | 73.2 / 73.0 | 58.8 / 58.8 | 87 / 84 | 79 / 79 |
+| RULup | 18.8 / 16.1 | 121 / 128.9 | 63 / 61 | 203 / 203 |
+| SR4 | 22 / 21.0 | 18 / 27.8 | 31 / 31 | 69 / 69 |
+| Sz114 | 21.3 / 8.5 | 165 / 169.0 | 58 / 55 | 49 / 49 |
+| Sz129 | 34.1 / 30.9 | 151 / 153.5 | 76 / 71 | 86 / 84 |
+| WaOph6 | 47.3 / 46.7 | 174.2 / 171.3 | 103 / 101 | 161 / 160 |
+| WSB52 | 54.4 / 54.0 | 138.4 / 138.3 | 32 / 31 | 67 / 66 |
+
+*Geometry and the radius with 95% of the flux are from [Huang et al. (2018)](https://arxiv.org/abs/1812.04041), fluxes from [Andrews et al. (2018)](https://arxiv.org/abs/1812.04040). R95 is defined as in the paper, with the beam included, unlike R68 and R90.*
+
+</details>
+
+## On disks with a known answer
+
+600 simulated disks, made by a different program from the one that trained the network. They include very difficult ones on purpose: from less than one to about 40 beams across, and from 5 to 600 times the noise.
+
+![Histograms of the errors in orientation, R68 and R90 for 600 simulated disks. Most errors are close to zero, and most of the large ones came with a warning](/images/accuracy/histograms.webp)
+
+| | Disks | Median error | 90% are below | Wrong by over 5° |
+|---|---|---|---|---|
+| Without a warning | 409 | 0.6° | 3.8° | 20 (5%) |
+| With a warning | 189 | 4.2° | 21.4° | 88 (47%) |
+
+DISCO did not find the other two. The note for disks almost edge-on is not counted as a warning here: these disks are thin, and that orientation is measured very well.
+
+The sizes are given for disks more than three beams across. Without a warning, 80% of the R68 are between 0.95 and 1.07 times the true radius, and 80% of the R90 between 0.90 and 1.04. When they fail, they are too small, because the faint outer part is lost in the noise.
+
+## When it fails
+
+The bars show how many of those disks have an orientation wrong by more than 5°.
+
+![Share of disks with an orientation wrong by over 5 degrees. It falls with more beams across the disk, from 33% to 7%, and with a higher peak over the noise, from 59% to 3%. It is highest for disks seen face-on, and changes little with asymmetry](/images/accuracy/limits.webp)
+
+- **Noise matters most.** With a peak over 50 times the noise, about 4% fail. Under 10 times, more than half do, and nearly all of them carry a warning.
+- **Small disks are difficult.** The beam hides their shape.
+- **Face-on disks look worse than they are.** A circle and an ellipse tilted by 10° are almost the same, so the angle is uncertain but the deprojected image hardly changes.
+- **Asymmetry matters little** up to 50%.
+
+These are examples of each situation. The dashed line is the truth and the blue line is what DISCO measured:
+
+![Six simulated disks with their true and measured ellipses. DISCO is right in a good image, in a disk two beams across and in one with a side much brighter. It is wrong by about 14 degrees in a very noisy one, with a warning, and in a thick disk near edge-on and in two overlapping disks, also with a warning](/images/accuracy/cases.webp)
+
+<Callout type="warn">
+**Look at the image yourself in the last two cases.** A neighbour that touches the disk pulls the ellipse towards it. A thick disk near edge-on looks less tilted than it is, and one image cannot tell it from a thin disk, so DISCO warns about every disk seen at more than 68°. Draw the ellipse by hand, or give the angles with `--incl` and `--pa`.
+</Callout>
+
+We tested those two cases apart, with new disks:
+
+| | Wrong by over 5° | With a warning |
+|---|---|---|
+| Two disks that touch or overlap | 29 of 70 | 27 of those 29 |
+| Very thick disks, 68° to 89° | 26 of 48 | 10 of those 26 |
+
+The thick disks that pass without a warning look like thin ones at 50° to 68°. All of them had a height of 8% of their radius or more. Dust seen by ALMA usually settles into a thinner layer.
+
+[How to see a wrong geometry in the results](/docs/interface/geometry#is-the-geometry-right).
+
+## Between ALMA bands
+
+15 real disks, each observed in bands 1, 6, 8 and 10, with every image measured on its own. The table compares the orientation with that of band 6, for the pairs without a warning of uncertain orientation:
+
+| Band | Pairs | Median difference | Difference over declared error |
+|---|---|---|---|
+| 8 | 15 of 15 | 1.4° | 0.6 |
+| 10 | 4 of 15 | 4.2° | 0.7 |
+| 1 | 4 of 15 | 2.4° | 0.7 |
+
+A ratio of 1 means that the errors are right, and below 1 that they are cautious. Bands 1 and 10 were noisier or less sharp, and DISCO marked 11 of the 15 disks in each as uncertain.
+
+In band 1, part of the light can come from ionized gas near the star and not from the dust disk, so its shape may really be different.
+
+## How long it takes
+
+On a laptop from 2021 (Intel Core i5-1135G7, no graphics card), with the image of AS 209 at three sizes:
+
+| Image | Find disk | Deproject | Command line, complete |
+|---|---|---|---|
+| 1500 × 1500 | 0.6 s | 0.4 s | 2.6 s |
+| 3000 × 3000 | 1.0 s | 0.8 s | 3.5 s |
+| 6000 × 6000 | 3.8 s | 3.0 s | 8.0 s |
+
+- **Find disk** and **Deproject** are the two buttons of the interface. The time to draw on the screen is not counted.
+- The command line includes starting Python, measuring the disk, fitting its rings and writing the tables.
+- **The 18 DSHARP disks took 30 s** in one command, or 1.7 s each.
+- The Gaia archive is not counted. When DISCO asks it for the distance, the answer can take from one second to more than ten.
+
+## Repeat these tests
+
+The scripts and all the numbers are in `docs/scripts/` in the repository:
+
+```bash
+python scripts/accuracy.py simulate 1 100
+python scripts/accuracy.py draw
+```

@@ -1,0 +1,52 @@
+---
+title: Citation and credits
+description: How to cite DISCO, who made it, and what it owes to others.
+---
+
+If DISCO helps your research, please cite its Zenodo record and name the version you used (`disco-start --version`):
+
+> Guzmán-Lazo, J. L. (2026). *DISCO: Deprojection Image Software for Circumstellar Objects*. Zenodo. [doi:10.5281/zenodo.19999239](https://doi.org/10.5281/zenodo.19999239)
+
+```bibtex
+@software{guzman_lazo_disco,
+  author    = {Guzmán-Lazo, Jorge Luis},
+  title     = {DISCO: Deprojection Image Software for Circumstellar Objects},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.19999239},
+  url       = {https://doi.org/10.5281/zenodo.19999239}
+}
+```
+
+Distances and proper motions come from Gaia DR3. If you use them, follow the [Gaia acknowledgement](https://www.cosmos.esa.int/web/gaia-users/credits).
+
+## Authors
+
+DISCO was developed by [**Jorge Luis Guzmán-Lazo**](https://astrojorgeluis.github.io/) within the [YEMS Millennium Nucleus](https://www.milenioyems.cl/), under the supervision of **Sebastián Pérez** and **Camilo González-Ruilova**.
+
+## Thanks to CARTA
+
+The design of the interface is inspired by [CARTA](https://cartavis.org/), the Cube Analysis and Rendering Tool for Astronomy: its movable panels, its matched images and the way it reads an image under the cursor. DISCO is a separate project. It does not use CARTA's code, and the CARTA team does not endorse it.
+
+For spectral cubes and general image analysis, use CARTA, and cite it: Comrie, A., et al. *CARTA: The Cube Analysis and Rendering Tool for Astronomy*. Zenodo. [doi:10.5281/zenodo.3377984](https://doi.org/10.5281/zenodo.3377984)
+
+## Use of AI
+
+DISCO uses AI in two different ways:
+
+- **To make DISCO.** Parts of the code, the documentation and the videos were made with the help of AI models.
+- **Inside DISCO.** A small neural network, trained on simulated disks, finds the disk and measures its orientation. It runs on your computer. Your images are never sent to an AI service.
+
+We say so because responsible use of AI starts with being open about it, and because a result needs a check wherever it comes from. The scientific calculations were checked in three ways:
+
+- against simulated disks, where the right answer is known;
+- against the published orientations of the DSHARP disks;
+- with automated tests that run after each change to the code.
+
+[Accuracy](/docs/science/validation) shows the results, including the cases where DISCO fails. Look at every measurement before you publish it. If you find an error, please [report it](https://github.com/astrojorgeluis/disco-astronomy/issues).
+
+## Licence
+
+MIT. The licences of the components are in `THIRD_PARTY_NOTICES.md` in the repository.
+
+Questions and problems: [GitHub issues](https://github.com/astrojorgeluis/disco-astronomy/issues).

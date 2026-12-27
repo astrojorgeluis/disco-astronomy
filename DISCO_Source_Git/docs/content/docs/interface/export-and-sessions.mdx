@@ -1,0 +1,33 @@
+---
+title: Export and sessions
+description: Figures, tables and FITS files, and how to continue later.
+---
+
+## Figures
+
+**File → Export Image…** (`Alt+E`) has two modes:
+
+- **Simple** saves exactly what the view shows, as PNG, or its data as FITS.
+- **Custom** lets you choose the views, titles, axis labels, colours, size and resolution. Several views can be joined in one figure or saved apart.
+
+![The custom export window](/images/export.webp)
+
+**Scientific figure…** makes the figure with Matplotlib instead, as PNG, PDF or SVG.
+
+## Data
+
+| What | Where |
+|---|---|
+| Radial profile, with its errors | Arrow at the top of the Radial Profile |
+| Cumulative flux and Gaussians | Arrow at the top of their panels |
+| X, Y and line profiles | Arrow in the profile |
+| Statistics of a region | Arrow in Statistics |
+| Deprojected, polar, model or residual image | **Export Image…**, Simple, format FITS |
+
+Profile tables begin with the geometry, the units and the file they come from. FITS files keep the original units and full precision.
+
+## Workspaces
+
+**File → Save Workspace…** writes a file with the open images, geometry, regions, layout and colours, but not the image data. **Open Workspace…** brings it back. If an image has moved, DISCO asks where it is.
+
+**Reopen Last Session** continues where you left off, even if you did not save. **New Session** closes everything.

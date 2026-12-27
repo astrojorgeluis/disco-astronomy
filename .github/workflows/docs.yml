@@ -1,0 +1,52 @@
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+    paths: ["DISCO_Source_Git/docs/**", "DISCO_Source_Git/client/**", "DISCO_Source_Git/disco/core/**", ".github/workflows/docs.yml"]
+  pull_request:
+    paths: ["DISCO_Source_Git/docs/**", "DISCO_Source_Git/client/**", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: DISCO_Source_Git/docs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            DISCO_Source_Git/docs/package-lock.json
+            DISCO_Source_Git/client/package-lock.json
+      - run: npm ci
+      - name: Build the demo with the interface itself
+        run: npm --prefix ../client ci && npm run demo
+      - name: Build, checking every internal link
+        run: npm run build
+      # GitHub Pages serves the gh-pages branch of this repository.
+      - name: Publish
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth 1 -b gh-pages "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/pages"
+          rsync -a --delete --exclude .git out/ "$RUNNER_TEMP/pages/"
+          cd "$RUNNER_TEMP/pages"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Site from ${GITHUB_SHA}"
+          git push -q

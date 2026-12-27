@@ -1,0 +1,18 @@
+---
+title: FITS images
+description: What DISCO needs in the header, and what happens when something is missing.
+---
+
+DISCO opens two-dimensional continuum images. Extra axes of length one, such as Stokes and frequency, are ignored. It does not analyse spectral cubes.
+
+| Keyword | Used for | Without it |
+|---|---|---|
+| `CTYPE`, `CRPIX`, `CRVAL`, `CDELT` with `PC` or `CD` | Sky coordinates and pixel size | No measurement in arcsec |
+| `BMAJ`, `BMIN`, `BPA` | Flux, noise, disk size, DiscoNet | Orientation from the outline; no flux in Jy, no size |
+| `BUNIT` | Units | The interface shows the values without converting them |
+| `RESTFRQ`, or a frequency axis | Brightness temperature and dust mass | The interface does not show them, unless you give the frequency for the dust mass. The command line assumes 230 GHz for temperatures, says so, and gives no mass. Use `--freq` |
+| `DATE-OBS` or `MJD-OBS` | Motion of the star between images | No correction |
+
+`Jy/beam` is converted to `mJy/beam`. Angles follow the FITS convention: from North through East.
+
+Blank pixels (NaN) stay blank in every result and are left out of all averages.

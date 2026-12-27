@@ -1,0 +1,73 @@
+---
+title: Installation
+description: Install DISCO with pip on Linux, macOS or Windows.
+---
+
+DISCO needs **Python 3.10 or newer**. The interface opens in your web browser, but everything runs on your computer.
+
+## Install with pip
+
+A virtual environment keeps DISCO apart from your other packages.
+
+On Linux or macOS:
+
+```bash
+python -m venv disco-env
+source disco-env/bin/activate
+pip install disco-astronomy
+```
+
+On Windows:
+
+```powershell
+python -m venv disco-env
+disco-env\Scripts\activate
+pip install disco-astronomy
+```
+
+The download is about 190 MB, and takes about 620 MB once installed. No GPU is needed.
+
+Check that it works:
+
+```bash
+disco-start --version
+```
+
+## Update
+
+```bash
+pip install --upgrade disco-astronomy
+```
+
+### Coming from version 1
+
+Version 2 is a new program, with new files and new options. Remove the old one first:
+
+```bash
+pip uninstall -y disco-astronomy
+pip install disco-astronomy
+disco-start --version
+```
+
+The last line must say `DISCO 2.0.0` or newer. Then read [what changed](/docs/reference/changelog), and measure again the images in Jy/beam that you measured from the command line.
+
+## Install from the source
+
+The interface has to be built once, with Node.js 20.19 or newer:
+
+```bash
+git clone https://github.com/astrojorgeluis/disco-astronomy.git
+cd disco-astronomy/DISCO_Source_Git
+npm --prefix client ci
+npm --prefix client run build
+pip install -e ".[dev]"
+```
+
+## When DISCO uses the internet
+
+Your images never leave your computer. DISCO connects only to look up a star:
+
+- the command line asks the [Gaia](https://gea.esac.esa.int/archive/) archive about the coordinates of each disk, for its proper motion and distance;
+- the interface asks Gaia when you press **From Gaia** in the dust mass.
+
+Without a connection everything else works. Give the distance yourself with `--distance`.

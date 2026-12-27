@@ -1,0 +1,36 @@
+---
+title: Regions, noise and contours
+description: Measure the flux of a feature, the noise of the image, and draw contours in sigma.
+---
+
+## Draw a region
+
+Choose a tool in the toolbar: point, line, rectangle, ellipse, annulus, sector, polygon or polyline. Drag on the image, or click each corner of a polygon and double-click to finish. Hold `Shift` for a circle or a square.
+
+Regions can be drawn on the original or on any result. The **Region List** hides, locks and deletes them, and reads and writes DS9 region files. To rename one, double-click its outline.
+
+### Show a region on the other images
+
+A region appears only on the image where you draw it. In the Region List, press <Icon name="layers" /> to show it on the other images and results too, or **Show on all images** for all of them. DISCO follows the geometry: a circle on the deprojected disk becomes an ellipse on the original.
+
+## Statistics
+
+**Statistics** measures the selected region, or the whole image when none is selected. By default it measures the image where the region was drawn: mean, RMS, standard deviation, peak, flux and more.
+
+The flux comes with its error, which combines the noise of the image over the area of the region and the calibration uncertainty set in Cumulative Flux.
+
+## Noise
+
+DISCO measures the noise in the sky around the disk without being asked. To measure it elsewhere, press **Measure RMS** and drag over an empty area.
+
+## Contours
+
+![Contours at 5 and 20 times the noise over the spiral arms of IM Lup](/images/contours.webp)
+
+In **Contours**, turn on **Show contours** and choose the levels:
+
+- **Multiples of the RMS noise**, such as `3,5,10`;
+- **Image intensity**, in the units of the image.
+
+Each image has its own contours. You can also draw the contours of one image over another, for example band 7 over band 3.
+**Hide specks smaller than the beam** removes closed contours too small to be real.

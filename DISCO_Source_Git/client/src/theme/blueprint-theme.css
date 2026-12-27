@@ -1,0 +1,47 @@
+@import 'normalize.css/normalize.css';
+@import '@blueprintjs/core/lib/css/blueprint.css';
+@import '@blueprintjs/icons/lib/css/blueprint-icons.css';
+@import './tokens.css';
+@import './surprises.css';
+
+/* Blueprint supplies colours, borders and focus rings; only type is ours. */
+body, button, input, select, textarea, .bp6-dialog, .bp6-popover, .bp6-menu {font-family:var(--disco-font);font-variant-numeric:tabular-nums;}
+.bp6-button, .bp6-menu-item, .bp6-input, .bp6-html-select select, .bp6-label, .bp6-control, .bp6-tab, table.bp6-html-table, .bp6-slider-label {font-size:13px;letter-spacing:var(--track-13);}
+.bp6-heading {font-family:var(--disco-font);font-weight:600;letter-spacing:var(--track-14);}
+.bp6-dialog-header .bp6-heading {font-size:14px;}
+.bp6-button.bp6-small {min-height:24px;min-width:24px;padding:0 7px;font-size:12px;letter-spacing:0;}
+.bp6-input.bp6-small, .bp6-small .bp6-input {font-size:12px;letter-spacing:0;}
+.bp6-slider {min-width:0;}
+.bp6-form-group {margin-bottom:10px;}
+table.bp6-html-table th {font-weight:600;font-size:12px;letter-spacing:0;color:var(--disco-text-muted);}
+table.bp6-html-table.bp6-compact :is(th, td) {padding:4px 6px;}
+a {color:var(--disco-accent-text);}
+:focus-visible {outline:2px solid var(--disco-accent);outline-offset:1px;}
+.disco-numeric {font-variant-numeric:tabular-nums;}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.compact-label {color:var(--disco-text-muted);font-weight:600;margin:8px 0 4px;}
+.custom-scroll, .widget-content, .rendering-controls, .geometry-controls {scrollbar-width:thin;scrollbar-color:var(--disco-border) transparent;}
+
+/* One 40 px application bar: menus, regions, widgets, main workflow. */
+.disco-shell {display:flex;flex-direction:column;height:100%;width:100%;overflow:hidden;background:var(--disco-bg-app);color:var(--disco-text);}
+.disco-appbar {display:flex;align-items:center;flex:none;height:40px;padding:0 5px;gap:5px;background:var(--disco-bar);}
+.disco-menubar {display:flex;align-items:center;flex:none;}
+.disco-menubar .bp6-button {min-height:30px;padding:0 9px;}
+.disco-wordmark {display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;letter-spacing:.02em;margin:0 9px 0 7px;}
+.disco-wordmark img {width:18px;height:18px;}
+.disco-toolbar {display:flex;align-items:center;flex:1;min-width:0;gap:7px;}
+.disco-toolbar .bp6-button-group {flex-shrink:0;}
+.disco-toolbar .bp6-button.bp6-icon-only, .disco-toolbar .tool {min-width:30px;min-height:30px;width:30px;height:30px;padding:0;}
+.disco-toolbar .toolbar-primary {margin-left:auto;display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.toolbar-primary .bp6-button {white-space:nowrap;}
+.disco-conn-dot {width:8px;height:8px;border-radius:50%;background:var(--disco-success);margin:0 5px;}
+.disco-conn-dot.offline {background:var(--disco-danger);}
+@media (max-width:1180px) {.toolbar-primary .bp6-button-text {display:none;} .toolbar-widgets-extra {display:none;}}
+
+.stopped-notice {position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(18,12,28,.82);backdrop-filter:blur(5px);color:#f3eefc;}
+.stopped-notice > div {max-width:380px;padding:32px;text-align:center;font-size:14px;line-height:1.5;}
+.stopped-notice img {width:64px;height:64px;margin-bottom:12px;}
+.stopped-notice h2 {margin:0 0 8px;font-size:21px;font-weight:700;}
+.stopped-notice p {margin:0 0 12px;}
+.stopped-notice code {display:inline-block;margin-bottom:14px;padding:7px 14px;border-radius:6px;background:rgba(255,255,255,.12);font-size:14px;user-select:all;}
+.stopped-notice .stopped-hint {opacity:.75;font-size:13px;}

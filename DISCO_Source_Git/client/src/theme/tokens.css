@@ -1,0 +1,76 @@
+/* Compact desktop proportions; tones come from the chosen palette (palettes.js). */
+:root {
+  --disco-font: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --disco-mono: ui-monospace, 'Roboto Mono', monospace;
+  /* Small text is set slightly tighter than Inter's own spacing. */
+  --track-13: -0.01em;
+  --track-14: -0.013em;
+
+  --disco-accent: var(--tone-a3);
+  --disco-accent-text: var(--tone-a2);
+  --disco-accent-soft: rgba(var(--tone-a3-rgb), 0.13);
+  --disco-roi: #238551;
+  --disco-roi-alt: #147eb3;
+  --disco-success: #238551;
+  --disco-warning: #c87619;
+  --disco-danger: #cd4246;
+  --disco-chart-1: var(--tone-a3);
+  --disco-chart-2: #238551;
+  --disco-chart-3: #cd4246;
+  --disco-chart-4: #c87619;
+  --disco-mean-band: rgba(35, 133, 81, 0.16);
+
+  --disco-bg-app: var(--tone-l2);
+  --disco-bar: var(--tone-l4);
+  --disco-tab: var(--tone-l3);
+  --disco-tab-hover: var(--tone-l6);
+  --disco-bg-panel: #ffffff;
+  --disco-border: var(--tone-l1);
+  --disco-text: var(--tone-n1);
+  --disco-text-muted: var(--tone-n6);
+  --disco-viewer-bg: var(--tone-l5);
+  --disco-grid: var(--tone-l4);
+  --disco-axis: var(--tone-n8);
+  --disco-axis-text: var(--tone-n6);
+  --disco-wcs-axis: var(--tone-a3);
+}
+body.bp6-dark {
+  --disco-accent: var(--tone-a4);
+  --disco-accent-text: var(--tone-a5);
+  --disco-accent-soft: rgba(var(--tone-a4-rgb), 0.22);
+  --disco-roi: #72ca9b;
+  --disco-roi-alt: #68c1ee;
+  --disco-success: #32a467;
+  --disco-warning: #fbb360;
+  --disco-danger: #e76a6e;
+  --disco-chart-1: var(--tone-a6);
+  --disco-chart-2: #72ca9b;
+  --disco-chart-3: #fa999c;
+  --disco-chart-4: #fbb360;
+  --disco-mean-band: rgba(50, 164, 103, 0.2);
+
+  --disco-bg-app: var(--tone-n4);
+  --disco-bar: var(--tone-n4);
+  --disco-tab: var(--tone-n3);
+  --disco-tab-hover: var(--tone-n5);
+  --disco-bg-panel: var(--tone-n2);
+  --disco-border: var(--tone-n5);
+  --disco-text: var(--tone-l6);
+  --disco-text-muted: var(--tone-n9);
+  --disco-viewer-bg: var(--tone-n2);
+  --disco-grid: var(--tone-grid);
+  --disco-axis: var(--tone-n6);
+  --disco-axis-text: var(--tone-n9);
+  --disco-wcs-axis: var(--tone-a6);
+}
+/* The application fills the window: the page itself never moves. */
+html, body, #root {height:100%;margin:0;padding:0;overflow:hidden;overscroll-behavior:none;}
+body {position:fixed;inset:0;}
+body {
+  background: var(--disco-bg-app);
+  color: var(--disco-text);
+  font: 400 13px/1.35 var(--disco-font);
+  letter-spacing: var(--track-13);
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}

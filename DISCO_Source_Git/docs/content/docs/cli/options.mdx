@@ -1,0 +1,52 @@
+---
+title: Options
+description: Every option of the disco-start command.
+---
+
+```text
+disco-start gui
+disco-start [options] [identifier ...]
+```
+
+An `identifier` is a FITS file, a folder, or part of a name. Several are allowed.
+
+## What to process
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--group {file,dir,name}` | `file` | [Which images belong together](/docs/cli/usage#one-image-or-several-of-the-same-disk) |
+| `--ref REF` | automatic | Image that gives the orientation of a group: a name, part of it or a path. It must match one file. Automatically, the one with the highest signal-to-noise / (beam area)^1.5 |
+| `-y`, `--yes` | off | Do not ask for confirmation |
+
+## Geometry
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--incl DEG`, `--pa DEG` | measured | Fix the orientation. Both are needed; one alone is ignored |
+| `--rout ARCSEC` | measured | Outer radius of the profile and flux |
+| `--rmin ARCSEC` | from the beam | Inner radius, noted in the results |
+
+## Resolution
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--homobeam {on,off}` | `on` | Smooth the images of a group to the same beam. A single image is left as it is |
+| `--beam ARCSEC` | largest of the group | Smooth to this round beam instead, also for a single image |
+
+## Physical quantities
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--freq GHz` | header | Frequency for images without one: a number, or `NAME=GHz` by file name. Repeat it for several names |
+| `--distance PC` | Gaia DR3 | Distance. By default from the parallax, if it is reliable |
+| `--fluxcal PERCENT` | `10` | Uncertainty of the flux calibration |
+| `--tdust K` | `20` | Dust temperature |
+| `--kappa CM2_G` | `2.3` | Opacity at 230 GHz per gram of dust. It grows linearly with frequency |
+
+## Output
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--csv {on,off}` | `off` | Write the [tables](/docs/cli/output) |
+| `--debug {on,off}` | `off` | Save the deprojected image with its centre and radius |
+| `--version`, `--help` | | Show the version, or this list |

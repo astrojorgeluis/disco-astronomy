@@ -1,0 +1,41 @@
+---
+title: What DISCO gives you
+description: Every result, what it tells you and where to find it.
+---
+
+![The results for HD 143006: deprojected disk, axisymmetric model, residuals, polar map, radial profile and flux inside each radius](/images/products.webp)
+
+| Result | What it tells you | Interface | Command line |
+|---|---|:---:|:---:|
+| **Geometry** | Centre, inclination and position angle | ✓ | ✓ |
+| **Deprojected image** | The disk as seen from above | ✓ | |
+| **Polar map** | Whether the rings are round, and where they are not | ✓ | |
+| **Axisymmetric model** | The disk if every ring were even | ✓ | |
+| **Residuals** | Arcs, spirals and other asymmetries | ✓ | |
+| **Radial profile** | Mean intensity or brightness temperature at each radius | ✓ | ✓ |
+| **Rings** | Radius, width and brightness of each one | ✓ | ✓ |
+| **Size** | R68 and R90, with the beam removed | ✓ | ✓ |
+| **Flux** | Total, and inside each radius | ✓ | ✓ |
+| **Dust mass** | From the flux, distance and temperature | ✓ | ✓ |
+
+The numbers come with errors where they can be estimated. See [what each error means](/docs/science/errors).
+
+## How they fit together
+
+1. The **geometry** says how the disk is tilted.
+2. With it, DISCO makes the **deprojected image**, and unrolls it into the **polar map**.
+3. The mean around each ring gives the **radial profile**. Its peaks are the **rings**.
+4. The profile spread around the disk is the **axisymmetric model**. The disk minus the model leaves the **residuals**.
+5. The original image, added up inside each radius, gives the **flux**. From it come the **size** and the **dust mass**.
+
+[See it happen in the demo](/docs/start/demo).
+
+## Files
+
+| Result | From the interface | From the command line |
+|---|---|---|
+| Images | PNG and FITS; PDF and SVG figures | |
+| Profile, rings and flux | CSV | CSV, and a plot of the profile |
+| Geometry, size and dust mass | In the workspace file; the geometry also heads each table | `DISCO_summary.csv` |
+
+See [Export and sessions](/docs/interface/export-and-sessions) and [Output files](/docs/cli/output).

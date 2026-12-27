@@ -1,7 +1,6 @@
 import numpy as np
-from scipy.ndimage import map_coordinates, gaussian_filter
-from scipy.optimize import minimize, differential_evolution
-from disco.core.cnn_inference import predict_with_cnn
+from scipy.ndimage import map_coordinates
+from scipy.optimize import minimize
 
 # Relative ΔL/L_min for parabolic σ on incl/PA.
 UNCERTAINTY_REL_DL = 5e-3
@@ -79,141 +78,13 @@ def _local_refine(x0, bounds, largs, maxiter=320):
     )
 
 
-def auto_tune_geometry_hybrid(data, header, pixel_scale, cx, cy, model, search_rad, rmin):
-    cnn_dx, cnn_dy = 0.0, 0.0
-    try:
-        cnn_incl, cnn_pa, cnn_dx, cnn_dy = predict_with_cnn(
-            data, header, pixel_scale, cx, cy, search_rad, model
-        )
-    except ValueError as e:
-        tqdm_msg = f"[WARN] CNN prior unavailable ({e}). Using analytical seed."
-        try:
-            from tqdm import tqdm
-            tqdm.write(tqdm_msg)
-        except Exception:
-            print(tqdm_msg)
-        cnn_incl, cnn_pa = 30.0, 45.0
-        cnn_dx, cnn_dy = 0.0, 0.0
-
-    cx0 = float(cx) + float(cnn_dx)
-    cy0 = float(cy) + float(cnn_dy)
-
-    pad         = 500
-    d_pad       = np.pad(data, pad, mode='constant', constant_values=0)
-    real_cy_int = int(cy0) + pad
-    real_cx_int = int(cx0) + pad
-    offset_y    = (cy0 + pad) - real_cy_int
-    offset_x    = (cx0 + pad) - real_cx_int
-    search_rad_pix = int(search_rad / pixel_scale)
-    crop_rad       = int(search_rad_pix * 1.5) + 10
-
-    dc = d_pad[real_cy_int - crop_rad : real_cy_int + crop_rad,
-               real_cx_int - crop_rad : real_cx_int + crop_rad]
-
-    base_cy = crop_rad + offset_y
-    base_cx = crop_rad + offset_x
-
-    rmin_pix  = rmin / pixel_scale
-    rmax_pix  = search_rad / pixel_scale
-
-    bmaj_pix = (header.get('BMAJ', 0) * 3600) / pixel_scale
-    sigma_smooth = max(bmaj_pix * 0.4, 1.0)
-    dc_smooth = gaussian_filter(dc, sigma=sigma_smooth)
-
-    largs_coarse = (dc_smooth, base_cx, base_cy, crop_rad, rmin_pix, rmax_pix, 100, 1)
-    largs_fine   = (dc,       base_cx, base_cy, crop_rad, rmin_pix, rmax_pix, 400, 3)
-
-    if cnn_incl < 35.0:
-        incl_margin = 15.0
-        pa_margin   = 25.0
-    else:
-        incl_margin = 20.0
-        pa_margin   = 30.0
-
-    center_lim_1 = 1.5
-    bounds_1 = [
-        (max(5.0, cnn_incl - incl_margin), min(85.0, cnn_incl + incl_margin)),
-        (cnn_pa - pa_margin, cnn_pa + pa_margin),
-        (-center_lim_1, center_lim_1),
-        (-center_lim_1, center_lim_1),
-    ]
-
-    res_global_1 = differential_evolution(
-        geometric_loss, bounds=bounds_1, args=largs_coarse,
-        maxiter=50, tol=0.02, seed=42, workers=1,
-        mutation=(0.5, 1.0), recombination=0.7
-    )
-
-    res_final_1 = _local_refine(res_global_1.x, bounds_1, largs_fine, maxiter=320)
-
-    best_1 = res_final_1.x
-    incl_1, pa_1, dcx_1, dcy_1 = float(best_1[0]), float(best_1[1]), float(best_1[2]), float(best_1[3])
-
-    near_edge = (abs(dcx_1) > 0.8 * center_lim_1) or (abs(dcy_1) > 0.8 * center_lim_1)
-
-    if near_edge:
-        base_cx_2 = base_cx + dcx_1
-        base_cy_2 = base_cy + dcy_1
-
-        largs_coarse_2 = (dc_smooth, base_cx_2, base_cy_2, crop_rad, rmin_pix, rmax_pix, 100, 1)
-        largs_fine_2   = (dc,       base_cx_2, base_cy_2, crop_rad, rmin_pix, rmax_pix, 400, 3)
-
-        center_lim_2 = 0.6
-        bounds_2 = [
-            (max(5.0, cnn_incl - incl_margin), min(85.0, cnn_incl + incl_margin)),
-            (cnn_pa - pa_margin, cnn_pa + pa_margin),
-            (-center_lim_2, center_lim_2),
-            (-center_lim_2, center_lim_2),
-        ]
-
-        x0_2 = np.array([incl_1, pa_1, 0.0, 0.0], dtype=float)
-
-        res_global_2 = differential_evolution(
-            geometric_loss, bounds=bounds_2, args=largs_coarse_2,
-            maxiter=35, tol=0.02, seed=43, workers=1,
-            mutation=(0.5, 1.0), recombination=0.7
-        )
-
-        x0_mix = 0.5 * x0_2 + 0.5 * res_global_2.x
-
-        res_final_2 = _local_refine(x0_mix, bounds_2, largs_fine_2, maxiter=260)
-
-        incl_f, pa_f, dcx_2, dcy_2 = res_final_2.x
-        best_incl = float(np.clip(incl_f, 0.0, 85.0))
-        best_pa   = float(pa_f % 180.0)
-        best_dcx = float(dcx_1 + dcx_2)
-        best_dcy = float(dcy_1 + dcy_2)
-    else:
-        best_incl = float(np.clip(incl_1, 0.0, 85.0))
-        best_pa   = float(pa_1 % 180.0)
-        best_dcx  = float(dcx_1)
-        best_dcy  = float(dcy_1)
-
-    if abs(best_incl - cnn_incl) > 20.0:
-        best_incl = float(cnn_incl)
-        best_pa   = float(cnn_pa)
-        best_dcx, best_dcy = 0.0, 0.0
-
-    if best_incl < 5.0:
-        best_pa = float(cnn_pa)
-
-    return (
-        best_incl,
-        best_pa,
-        float(cnn_incl),
-        float(cnn_pa),
-        float(best_dcx + cnn_dx),
-        float(best_dcy + cnn_dy),
-    )
-
-
 def _pa_offset(center_pa, delta):
     """PA at center+delta with continuous unwrapping for the loss scan."""
     return float((center_pa + delta) % 180.0)
 
 
 def estimate_geometry_errors(data, pixel_scale, cx, cy, incl, pa, rmin, rmax):
-    """Parabolic curvature σ on incl/PA around the hybrid solution (degrees)."""
+    """Parabolic curvature σ on incl/PA around a solution (degrees)."""
     pad         = 500
     d_pad       = np.pad(data, pad, mode='constant', constant_values=0)
     real_cy_int = int(cy) + pad

@@ -1,0 +1,49 @@
+---
+title: Welcome to DISCO
+description: What DISCO does, and where to begin.
+---
+
+<Acronym />
+
+Disks around young stars are rarely seen from above. Most are tilted, so their round rings look like ellipses. DISCO measures that tilt, removes it, and measures the disk that appears.
+
+<Pair />
+
+## Where to begin
+
+<Cards>
+  <Card title="I want to try it now" href="/docs/start/demo">
+    Deproject a real disk in this page, without installing anything.
+  </Card>
+  <Card title="I have an image" href="/docs/start/first-disk">
+    From the image to a radial profile in six steps.
+  </Card>
+  <Card title="What does it give me?" href="/docs/start/results">
+    Every result, what it tells you and where to find it.
+  </Card>
+  <Card title="I have many disks" href="/docs/cli/usage">
+    Measure a whole folder from the terminal and get one table.
+  </Card>
+  <Card title="I am new to disk images" href="/docs/start/words">
+    Beam, position angle, R68: the words used here, explained.
+  </Card>
+  <Card title="Can I trust the numbers?" href="/docs/science/validation">
+    How far it is from the truth, when it fails, and how long it takes.
+  </Card>
+</Cards>
+
+## Two ways to use it
+
+| | Interface | Command line |
+|---|---|---|
+| Start it with | `disco-start gui` | `disco-start` |
+| Best for | Looking at a disk, adjusting it, making figures | Measuring many images in the same way |
+| You get | Images, charts, regions, exports | Tables, profiles and plots |
+
+Both use the same code, so they give the same numbers. [See what each one has](/docs/start/two-ways).
+
+## What it needs, and what it is not for
+
+DISCO reads **continuum images** in FITS format. With a beam and coordinates in the header it can measure everything; a frequency adds brightness temperature and dust mass. [More about FITS files](/docs/reference/fits).
+
+It is not made for spectral cubes, for visibilities, or for disks seen almost edge-on, where a flat disk is no longer a good description.

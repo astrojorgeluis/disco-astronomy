@@ -1,0 +1,60 @@
+---
+title: Profiles, rings and flux
+description: Radial profiles, Gaussian fits, cumulative flux and dust mass.
+---
+
+![Radial analysis of HD 163296 with six fitted Gaussians](/images/radial.webp)
+
+Move the cursor over any radial chart and a ring marks that radius on every image. The button beside **Scale** changes its colour and line. On a chart, scroll or drag a box to zoom, drag with `Shift` to pan, and double-click to see all of it.
+
+## Radial Profile
+
+The mean intensity at each radius of the deprojected disk, in mJy/beam or as brightness temperature.
+
+- **Error estimate** shades the error of the mean at each radius.
+- **Geometry error** shades how much the profile would change if the inclination, position angle and centre were off by their expected errors. It appears when the geometry comes from Find disk.
+
+The two are independent. See [What the errors mean](/docs/science/errors).
+
+## Gaussian Fit
+
+**Detect and fit** describes the profile as a sum of Gaussians and a constant background. By default DISCO chooses how many; you can fix the number and the range of radii. The table gives the radius, width (FWHM) and amplitude of each, with errors.
+
+Each point counts by its own error plus 4% of its value, so faint outer rings matter as much as the bright centre. When you fix the number of Gaussians, all the points count the same.
+
+### Correct the fit
+
+The table can be edited, and the curves follow at once:
+
+1. **Remove** a Gaussian that is not a ring with <Icon name="cross" />.
+2. **Add** one: press <Icon name="add" />**Add** and drag a box over the ring on the chart. Its top is the peak and its width is the FWHM.
+3. **Type** a value to change it, and press <Icon name="unlock" /> to hold it during the fit.
+4. Press **Fit from table**. The fit starts from your values and keeps the held ones.
+
+<Icon name="pulse" />**Residual** draws the data minus the fit. A bump that repeats there may be a ring that is still missing. **Detect and fit** starts again from zero.
+
+The widths include the beam. A ring no wider than the beam is unresolved.
+
+## Cumulative Flux
+
+The flux inside each radius, from the image itself. Its error combines the noise of the image and the uncertainty of the flux calibration, 10% unless you change it.
+
+### Dust mass
+
+The same panel converts the flux into dust mass:
+
+$$
+M = \frac{F_\nu\, d^2}{\kappa_\nu\, B_\nu(T)}
+$$
+
+Give the distance, or press **From Gaia**, which sends the coordinates of the disk centre to the Gaia archive. The defaults are 20 K and 2.3 cm² per gram of dust at 230 GHz.
+
+<Callout type="warn">
+This assumes optically thin emission at a single temperature. Bright disks are often optically thick in the centre, so treat it as a lower limit.
+</Callout>
+
+## X and Y profiles, and lines
+
+The **X Profile** and **Y Profile** follow the cursor. Two buttons give them the same zoom, or keep the cursor in the middle.
+
+For a cut in any direction, draw a **Line** (`-`) or a **Polyline**. Moving over its profile marks the point on the image.
