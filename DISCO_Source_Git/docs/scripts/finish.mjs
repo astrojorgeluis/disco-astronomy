@@ -1,5 +1,5 @@
 /** After the build: keep the old addresses working, and check every internal link. */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const OUT = new URL('../out/', import.meta.url).pathname;
@@ -27,6 +27,12 @@ for (const [old, now] of Object.entries(MOVED)) {
   writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${url}"><meta http-equiv="refresh" content="0;url=${url}"><a href="${url}">This page has moved</a>`);
 }
 writeFileSync(join(OUT, '.nojekyll'), '');
+
+// The README takes its images from here: GitHub and PyPI then serve them from their own servers.
+mkdirSync(join(OUT, 'readme'), { recursive: true });
+for (const name of ['disco-logo.svg', 'disco-logo-dark.svg', 'disco_demo.webp']) {
+  copyFileSync(new URL(`../../assets/${name}`, import.meta.url), join(OUT, 'readme', name));
+}
 
 const pages = readdirSync(OUT, { recursive: true }).filter((name) => name.endsWith('.html')).map((name) => join(OUT, name));
 const html = new Map(pages.map((file) => [file, readFileSync(file, 'utf8').replaceAll(/<link rel="preconnect"[^>]*>/g, '')]));
