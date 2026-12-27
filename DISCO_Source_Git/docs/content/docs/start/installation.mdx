@@ -39,6 +39,18 @@ disco-start --version
 pip install --upgrade disco-astronomy
 ```
 
+### Coming from version 1
+
+Version 2 is a new program, with new files and new options. Remove the old one first:
+
+```bash
+pip uninstall -y disco-astronomy
+pip install disco-astronomy
+disco-start --version
+```
+
+The last line must say `DISCO 2.0.0` or newer. Then read [what changed](/docs/reference/changelog), and measure again the images in Jy/beam that you measured from the command line.
+
 ## Install from the source
 
 The interface has to be built once, with Node.js 20.19 or newer:

@@ -68,6 +68,13 @@ pip install disco-astronomy
 
 DISCO needs Python 3.10 or newer, on Linux, macOS or Windows. No GPU is needed.
 
+> **Coming from version 1?** Version 2 is a new program. Remove the old one first, then read [what changed](https://astrojorgeluis.github.io/disco-astronomy/docs/reference/changelog/) and [how to start](https://astrojorgeluis.github.io/disco-astronomy/docs/start/first-disk/):
+>
+> ```bash
+> pip uninstall -y disco-astronomy
+> pip install disco-astronomy
+> ```
+
 ## Use it
 
 ### In the interface
