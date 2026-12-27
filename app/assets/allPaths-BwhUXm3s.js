@@ -1,0 +1,1 @@
+import{I as a}from"./index-BmDjQHI0.js";import{I as m}from"./index-DJwokFTj.js";import{p,I as s}from"./main-CevoV9Z1.js";import"./react-D9Zxmibm.js";import"./preferences-Clicro08.js";import"./model-CxQJSlLe.js";import"./viz-DMWWLkXW.js";function g(t,r){const o=p(t);return r===s.STANDARD?a[o]:m[o]}export{a as IconSvgPaths16,m as IconSvgPaths20,g as getIconPaths};
