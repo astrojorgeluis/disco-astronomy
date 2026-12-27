@@ -1,0 +1,9 @@
+:HL["/disco-astronomy/_next/static/chunks/060gdxq_t_7v9.css","style"]
+:HL["/disco-astronomy/_next/static/chunks/0nhp4s6q_4vxj.css","style"]
+:HC["/",""]
+:HL["/disco-astronomy/images/disco-mark.svg","image"]
+:HL["/disco-astronomy/images/disco-mark-dark.svg","image"]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"reference/architecture","s":[]},"h":64,"c":"$Q3"}]]
+1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
+0:{"b":"T-OFPXemsHlhpSvWv0Juo","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

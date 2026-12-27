@@ -1,0 +1,62 @@
+3:"$Sreact.fragment"
+4:"/disco-astronomy/_next/static/chunks/3585vhaxbx7o_.js"
+5:"/disco-astronomy/_next/static/chunks/0_k0zh8-zsi7w.js"
+6:"/disco-astronomy/_next/static/chunks/12q5exvnn8rmr.js"
+7:"/disco-astronomy/_next/static/chunks/10bix702qgvnx.js"
+8:I[39756,["$4","$5","$6","$7"],"default"]
+9:I[37457,["$4","$5","$6","$7"],"default"]
+e:"/disco-astronomy/_next/static/chunks/0xzhr22ranem7.js"
+f:"/disco-astronomy/_next/static/chunks/1v4qd0tqi2nyk.js"
+10:"/disco-astronomy/_next/static/chunks/3s32cp0vjvo3f.js"
+11:"/disco-astronomy/_next/static/chunks/2sesm3fctwnk1.js"
+12:"/disco-astronomy/_next/static/chunks/3nehes4bt3471.js"
+13:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsPage"]
+14:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsTitle"]
+15:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsDescription"]
+16:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsBody"]
+17:I[94157,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"Heading"]
+18:I[47873,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"default"]
+31:"ViewportBoundary"
+32:I[97367,["$4","$5","$6","$7"],"$31"]
+33:"MetadataBoundary"
+34:I[97367,["$4","$5","$6","$7"],"$33"]
+35:"$Sreact.suspense"
+36:I[27201,["$4","$5","$6","$7"],"IconMark"]
+b:X
+b:C
+c:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L13",null,{"toc":[{"depth":2,"url":"#starting","title":"Starting"},{"depth":3,"url":"#the-browser-does-not-open","title":"The browser does not open"},{"depth":3,"url":"#the-address-ends-in-8001-not-8000","title":"The address ends in 8001, not 8000"},{"depth":3,"url":"#the-page-says-that-disco-has-stopped","title":"The page says that DISCO has stopped"},{"depth":2,"url":"#finding-the-disk","title":"Finding the disk"},{"depth":3,"url":"#find-disk-warns-about-the-orientation","title":"Find disk warns about the orientation"},{"depth":3,"url":"#it-says-that-another-disk-may-touch-this-one","title":"It says that another disk may touch this one"},{"depth":3,"url":"#it-says-that-the-disk-is-almost-edge-on","title":"It says that the disk is almost edge-on"},{"depth":3,"url":"#it-found-another-source","title":"It found another source"},{"depth":3,"url":"#the-command-line-says-not-detected","title":["The command line says ",["$","code",null,{"children":"not detected"}]]},{"depth":3,"url":"#the-position-angle-differs-by-180-from-a-paper","title":"The position angle differs by 180° from a paper"},{"depth":2,"url":"#missing-results","title":"Missing results"},{"depth":3,"url":"#there-is-no-brightness-temperature-or-dust-mass","title":"There is no brightness temperature or dust mass"},{"depth":3,"url":"#there-is-no-distance","title":"There is no distance"},{"depth":3,"url":"#r68-and-r90-are-empty","title":"R68 and R90 are empty"},{"depth":2,"url":"#large-images","title":"Large images"},{"depth":3,"url":"#the-computer-runs-out-of-memory","title":"The computer runs out of memory"},{"depth":2,"url":"#tell-us","title":"Tell us"}],"children":[["$","$L14",null,{"children":"When something goes wrong"}],["$","$L15",null,{"children":"Common problems and what to do about each one."}],["$","$L16",null,{"children":[["$","$L17",null,{"as":"h2","id":"starting","children":"Starting"}],"\n",["$","$L17",null,{"as":"h3","id":"the-browser-does-not-open","children":"The browser does not open"}],"\n",["$","p",null,{"children":["Copy the address from the terminal into the browser. On a server without a screen, see ",["$","$L18",null,{"href":"/docs/interface/starting#data-on-another-computer","children":"Data on another computer"}],"."]}],"\n",["$","$L17",null,{"as":"h3","id":"the-address-ends-in-8001-not-8000","children":"The address ends in 8001, not 8000"}],"\n",["$","p",null,{"children":"Port 8000 is busy, perhaps with another DISCO. Both work, but the settings and the last session belong to each address. Close the first one if you do not need it."}],"\n",["$","$L17",null,{"as":"h3","id":"the-page-says-that-disco-has-stopped","children":"The page says that DISCO has stopped"}],"\n",["$","p",null,{"children":["The program in the terminal ended. Run ",["$","code",null,{"children":"disco-start gui"}]," again and choose ",["$","strong",null,{"children":"File → Reopen Last Session"}],"."]}],"\n",["$","$L17",null,{"as":"h2","id":"finding-the-disk","children":"Finding the disk"}],"\n",["$","$L17",null,{"as":"h3","id":"find-disk-warns-about-the-orientation","children":"Find disk warns about the orientation"}],"\n",["$","p",null,{"children":["The disk may be small compared with the beam, faint, uneven or almost edge-on. The error shows how far the answer may be off. Compare the ellipse with the rings, and ",["$","$L18",null,{"href":"/docs/interface/geometry#is-the-geometry-right","children":"look at the polar map"}],"."]}],"\n",["$","$L17",null,{"as":"h3","id":"it-says-that-another-disk-may-touch-this-one","children":"It says that another disk may touch this one"}],"\n",["$","p",null,{"children":["The emission reaches further on one side. A neighbour pulls the ellipse towards it: use ",["$","strong",null,{"children":"Draw"}]," to fit only one of the disks. A long arc or a spiral can look the same, and then you can keep the result."]}],"\n",["$","$L17",null,{"as":"h3","id":"it-says-that-the-disk-is-almost-edge-on","children":"It says that the disk is almost edge-on"}],"\n","$L19","\n","$L1a","\n","$L1b","\n","$L1c","\n","$L1d","\n","$L1e","\n","$L1f","\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b"]}],"$L2c"]}],["$L2d","$L2e"],"$L2f"]}],"p":"$@30","v":null,"s":"$c"}}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"reference/troubleshooting","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}]}]]}],"p":"$@a","v":"$b","s":"$c"},"c":"$Qd"}]]
+1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L32",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L34",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$35",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"When something goes wrong | DISCO"}],["$","meta","1",{"name":"description","content":"Common problems and what to do about each one."}],["$","meta","2",{"property":"og:title","content":"When something goes wrong | DISCO"}],["$","meta","3",{"property":"og:description","content":"Common problems and what to do about each one."}],["$","meta","4",{"property":"og:site_name","content":"DISCO"}],["$","meta","5",{"property":"og:image","content":"https://astrojorgeluis.github.io/disco-astronomy/images/overview.webp"}],["$","meta","6",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","7",{"name":"twitter:title","content":"When something goes wrong | DISCO"}],["$","meta","8",{"name":"twitter:description","content":"Common problems and what to do about each one."}],["$","meta","9",{"name":"twitter:image","content":"https://astrojorgeluis.github.io/disco-astronomy/images/overview.webp"}],["$","link","10",{"rel":"icon","href":"/disco-astronomy/favicon.svg"}],["$","$L36","11",{}]]}]}],null]}],null]}],"p":"$@37","v":null,"s":"$c"}},"u":"$@38","b":"T-OFPXemsHlhpSvWv0Juo"}
+39:I[97367,["$4","$5","$6","$7"],"OutletBoundary"]
+19:["$","p",null,{"children":"The answer is right if the disk is thin. If it is thick, its real inclination is higher. A single image cannot tell them apart, so mention it when you publish the angle."}]
+1a:["$","$L17",null,{"as":"h3","id":"it-found-another-source","children":"It found another source"}]
+1b:["$","p",null,{"children":["DISCO takes the brightest extended source. Use ",["$","strong",null,{"children":"Draw"}]," to put the ellipse over the other one. On the command line, give a cutout with only that source."]}]
+1c:["$","$L17",null,{"as":"h3","id":"the-command-line-says-not-detected","children":["The command line says ",["$","code",null,{"children":"not detected"}]]}]
+1d:["$","p",null,{"children":["No extended emission stands out from the noise. If you can see a disk, measure it in the interface, or give its orientation with ",["$","code",null,{"children":"--incl"}],", ",["$","code",null,{"children":"--pa"}]," and ",["$","code",null,{"children":"--rout"}],"."]}]
+1e:["$","$L17",null,{"as":"h3","id":"the-position-angle-differs-by-180-from-a-paper","children":"The position angle differs by 180° from a paper"}]
+1f:["$","p",null,{"children":"It is the same orientation. A continuum image shows the direction of the major axis, but not which end is moving away from us, so DISCO gives angles from 0° to 180°."}]
+20:["$","$L17",null,{"as":"h2","id":"missing-results","children":"Missing results"}]
+21:["$","$L17",null,{"as":"h3","id":"there-is-no-brightness-temperature-or-dust-mass","children":"There is no brightness temperature or dust mass"}]
+22:["$","p",null,{"children":["The header has no frequency. Give it with ",["$","code",null,{"children":"--freq"}]," on the command line."]}]
+23:["$","$L17",null,{"as":"h3","id":"there-is-no-distance","children":"There is no distance"}]
+24:["$","p",null,{"children":["Gaia has no reliable star at the centre of the disk, or there was no connection. Give the distance yourself, with ",["$","code",null,{"children":"--distance"}]," or in the dust mass panel."]}]
+25:["$","$L17",null,{"as":"h3","id":"r68-and-r90-are-empty","children":"R68 and R90 are empty"}]
+26:["$","p",null,{"children":"The disk is less than three beams across. Its size cannot be separated from the blur of the beam."}]
+27:["$","$L17",null,{"as":"h2","id":"large-images","children":"Large images"}]
+28:["$","$L17",null,{"as":"h3","id":"the-computer-runs-out-of-memory","children":"The computer runs out of memory"}]
+29:["$","p",null,{"children":["This can happen with several large images in one group. Use ",["$","code",null,{"children":"--homobeam off"}],", or measure them one by one with ",["$","code",null,{"children":"--group file"}],"."]}]
+2a:["$","$L17",null,{"as":"h2","id":"tell-us","children":"Tell us"}]
+2b:["$","p",null,{"children":["If your problem is not here, ",["$","$L18",null,{"href":"https://github.com/astrojorgeluis/disco-astronomy/issues","children":"open an issue"}]," with the output of ",["$","code",null,{"children":"disco-start --version"}],", what you did and what you saw. Do not attach unpublished data."]}]
+2c:["$","a",null,{"href":"https://github.com/astrojorgeluis/disco-astronomy/edit/main/DISCO_Source_Git/docs/content/docs/reference/troubleshooting.mdx","className":"text-sm text-fd-muted-foreground hover:text-fd-foreground","children":"Improve this page on GitHub"}]
+2d:["$","script","script-0",{"src":"/disco-astronomy/_next/static/chunks/2sesm3fctwnk1.js","async":true}]
+2e:["$","script","script-1",{"src":"/disco-astronomy/_next/static/chunks/3nehes4bt3471.js","async":true}]
+2f:["$","$L39",null,{"children":["$","$35",null,{"name":"Next.MetadataOutlet","children":"$@3a"}]}]
+38:true
+c:300
+3a:null
+c:C
+a:"$undefined"
+37:"$undefined"
+30:"$undefined"

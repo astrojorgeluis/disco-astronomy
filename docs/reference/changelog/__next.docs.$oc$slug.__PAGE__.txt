@@ -1,0 +1,57 @@
+3:"$Sreact.fragment"
+4:"/disco-astronomy/_next/static/chunks/3585vhaxbx7o_.js"
+5:"/disco-astronomy/_next/static/chunks/0_k0zh8-zsi7w.js"
+6:"/disco-astronomy/_next/static/chunks/12q5exvnn8rmr.js"
+7:"/disco-astronomy/_next/static/chunks/10bix702qgvnx.js"
+8:I[39756,["$4","$5","$6","$7"],"default"]
+9:I[37457,["$4","$5","$6","$7"],"default"]
+e:"/disco-astronomy/_next/static/chunks/0xzhr22ranem7.js"
+f:"/disco-astronomy/_next/static/chunks/1v4qd0tqi2nyk.js"
+10:"/disco-astronomy/_next/static/chunks/3s32cp0vjvo3f.js"
+11:"/disco-astronomy/_next/static/chunks/2sesm3fctwnk1.js"
+12:"/disco-astronomy/_next/static/chunks/3nehes4bt3471.js"
+13:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsPage"]
+14:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsTitle"]
+15:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsDescription"]
+16:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsBody"]
+17:I[94157,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"Heading"]
+18:I[89717,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"default"]
+2c:"ViewportBoundary"
+2d:I[97367,["$4","$5","$6","$7"],"$2c"]
+2e:"MetadataBoundary"
+2f:I[97367,["$4","$5","$6","$7"],"$2e"]
+30:"$Sreact.suspense"
+31:I[27201,["$4","$5","$6","$7"],"IconMark"]
+b:X
+b:C
+c:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L13",null,{"toc":[{"depth":2,"url":"#200","title":"2.0.0"},{"depth":3,"url":"#interface","title":"Interface"},{"depth":3,"url":"#command-line","title":"Command line"},{"depth":3,"url":"#science","title":"Science"},{"depth":3,"url":"#installation","title":"Installation"},{"depth":2,"url":"#126","title":"1.2.6"},{"depth":2,"url":"#122","title":"1.2.2"}],"children":[["$","$L14",null,{"children":"Changes"}],["$","$L15",null,{"children":"What is new in each version of DISCO."}],["$","$L16",null,{"children":[["$","$L17",null,{"as":"h2","id":"200","children":"2.0.0"}],"\n",["$","p",null,{"children":"A new interface, a new network and measurements with errors."}],"\n",["$","div",null,{"className":"flex gap-2 my-4 rounded-xl border bg-fd-card p-3 ps-1 text-sm text-fd-card-foreground","style":{"--callout-color":"var(--color-fd-warning, var(--color-fd-muted))"},"children":[["$","div",null,{"role":"none","className":"w-0.5 bg-(--callout-color)/50 rounded-sm"}],["$","$L18",null,{"icon":{"name":"triangle-exclamation-point","size":24,"node":[["path",{"d":"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3","key":"wmoenq"}],["path",{"d":"M12 9v4","key":"juzpu7"}],["path",{"d":"M12 17h.01","key":"p32p05"}]],"aliases":["alert-triangle","triangle-alert"]},"className":"size-5 -me-0.5 fill-(--callout-color) text-fd-card"}],["$","div",null,{"className":"flex flex-col gap-2 min-w-0 flex-1","children":[["$","p",null,{"className":"font-medium my-0!","children":"Redo older command-line results"}],["$","div",null,{"className":"text-fd-muted-foreground prose-no-margin empty:hidden","children":["$","p",null,{"children":["For images in Jy/beam, version 1 compared the profile with a noise 1000 times too low, which could stretch ",["$","code",null,{"children":"Rout"}]," into the noise. Beam homogenization also used a mirrored position angle. Please measure those images again."]}]}]]}]]}],"\n",["$","$L17",null,{"as":"h3","id":"interface","children":"Interface"}],"\n",["$","ul",null,{"children":["\n",["$","li",null,{"children":"Rebuilt as a workspace with movable panels, five layouts, several images at once, undo, and sessions that can be reopened."}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"Find disk"}]," measures the orientation, centre and size, with expected errors and warnings."]}],"\n",["$","li",null,{"children":"Deprojected, polar, model and residual images, matched to the original in pan, zoom and cursor."}],"\n",["$","li",null,{"children":"A radius pointed at in a profile is marked on the images, and lines drawn on the images give their profile."}],"\n",["$","li",null,{"children":"Automatic number of Gaussians, which can then be edited, held, added on the chart and fitted again."}],"\n",["$","li",null,{"children":"Regions belong to the image where they are drawn, and can be shown on all of them."}],"\n",["$","li",null,{"children":"Cumulative flux with errors, dust mass, noise and contours in sigma."}],"\n",["$","li",null,{"children":"The error of the geometry can be shown in the radial profile, and the flux of a drawn region has its error."}],"\n",["$","li",null,{"children":"Seven colour themes, in dark and light. The deprojected, polar and model images share the colour scale of the original."}],"\n",["$","li",null,{"children":["Closing the page stops the program in the terminal, and stopping it there tells the page. New options ",["$","code",null,{"children":"--keep-running"}],", ",["$","code",null,{"children":"--no-browser"}]," and ",["$","code",null,{"children":"--port"}],"."]}],"\n",["$","li",null,{"children":"Figures with one or several views, and FITS and CSV files with units and provenance."}],"\n"]}],"\n",["$","$L17",null,{"as":"h3","id":"command-line","children":"Command line"}],"\n",["$","ul",null,{"children":["\n",["$","li",null,{"children":["One table for the whole run, ",["$","code",null,{"children":"DISCO_summary.csv"}],", with sizes, fluxes, distances and dust masses, all with errors."]}],"\n","$L19","\n","$L1a","\n","$L1b","\n","$L1c","\n","$L1d","\n","$L1e","\n"]}],"\n","$L1f","\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26"]}],"$L27"]}],["$L28","$L29"],"$L2a"]}],"p":"$@2b","v":null,"s":"$c"}}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"reference/changelog","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}]}]]}],"p":"$@a","v":"$b","s":"$c"},"c":"$Qd"}]]
+1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L2d",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L2f",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$30",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Changes | DISCO"}],["$","meta","1",{"name":"description","content":"What is new in each version of DISCO."}],["$","meta","2",{"property":"og:title","content":"Changes | DISCO"}],["$","meta","3",{"property":"og:description","content":"What is new in each version of DISCO."}],["$","meta","4",{"property":"og:site_name","content":"DISCO"}],["$","meta","5",{"property":"og:image","content":"https://astrojorgeluis.github.io/disco-astronomy/images/overview.webp"}],["$","meta","6",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","7",{"name":"twitter:title","content":"Changes | DISCO"}],["$","meta","8",{"name":"twitter:description","content":"What is new in each version of DISCO."}],["$","meta","9",{"name":"twitter:image","content":"https://astrojorgeluis.github.io/disco-astronomy/images/overview.webp"}],["$","link","10",{"rel":"icon","href":"/disco-astronomy/favicon.svg"}],["$","$L31","11",{}]]}]}],null]}],null]}],"p":"$@32","v":null,"s":"$c"}},"u":"$@33","b":"T-OFPXemsHlhpSvWv0Juo"}
+34:I[97367,["$4","$5","$6","$7"],"OutletBoundary"]
+19:["$","li",null,{"children":"New files with the flux and the Gaussian components, and a column with the error from the geometry."}]
+1a:["$","li",null,{"children":["New options ",["$","code",null,{"children":"--freq"}],", ",["$","code",null,{"children":"--distance"}],", ",["$","code",null,{"children":"--fluxcal"}],", ",["$","code",null,{"children":"--tdust"}],", ",["$","code",null,{"children":"--kappa"}]," and ",["$","code",null,{"children":"--version"}],"."]}]
+1b:["$","li",null,{"children":"Each image of a group is measured about its own centre."}]
+1c:["$","li",null,{"children":"Compact disks in very wide fields are found. When there is no disk the result says so, instead of giving an orientation of about 30° and 45°."}]
+1d:["$","li",null,{"children":["Files given one by one keep separate results, and follow ",["$","code",null,{"children":"--group"}],". Two bands of one disk used to overwrite each other."]}]
+1e:["$","li",null,{"children":["A single image is no longer smoothed unless you ask with ",["$","code",null,{"children":"--beam"}],"."]}]
+1f:["$","$L17",null,{"as":"h3","id":"science","children":"Science"}]
+20:["$","ul",null,{"children":["\n",["$","li",null,{"children":"DiscoNet was rebuilt and trained again. The interface uses it too."}],"\n",["$","li",null,{"children":"Disk sizes R68 and R90 without the beam."}],"\n",["$","li",null,{"children":"Automatic radii reach the faint outer emission of disks with a bright core."}],"\n",["$","li",null,{"children":"One convention for angles and centres in the interface, the command line and the files. Pixels outside the image stay blank instead of becoming zero."}],"\n"]}]
+21:["$","$L17",null,{"as":"h3","id":"installation","children":"Installation"}]
+22:["$","ul",null,{"children":["\n",["$","li",null,{"children":"Python 3.10 to 3.14, with NumPy 2."}],"\n",["$","li",null,{"children":"PyTorch is no longer needed, which saves about 3 GB on Linux."}],"\n"]}]
+23:["$","$L17",null,{"as":"h2","id":"126","children":"1.2.6"}]
+24:["$","ul",null,{"children":["\n",["$","li",null,{"children":["New options ",["$","code",null,{"children":"--group"}]," and ",["$","code",null,{"children":"--ref"}],". Each FITS file is now its own group by default."]}],"\n"]}]
+25:["$","$L17",null,{"as":"h2","id":"122","children":"1.2.2"}]
+26:["$","ul",null,{"children":["\n",["$","li",null,{"children":"DISCO can be cited with a Zenodo DOI."}],"\n"]}]
+27:["$","a",null,{"href":"https://github.com/astrojorgeluis/disco-astronomy/edit/main/DISCO_Source_Git/docs/content/docs/reference/changelog.mdx","className":"text-sm text-fd-muted-foreground hover:text-fd-foreground","children":"Improve this page on GitHub"}]
+28:["$","script","script-0",{"src":"/disco-astronomy/_next/static/chunks/2sesm3fctwnk1.js","async":true}]
+29:["$","script","script-1",{"src":"/disco-astronomy/_next/static/chunks/3nehes4bt3471.js","async":true}]
+2a:["$","$L34",null,{"children":["$","$30",null,{"name":"Next.MetadataOutlet","children":"$@35"}]}]
+33:true
+c:300
+35:null
+c:C
+a:"$undefined"
+32:"$undefined"
+2b:"$undefined"

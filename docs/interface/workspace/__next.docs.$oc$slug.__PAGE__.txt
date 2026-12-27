@@ -1,0 +1,56 @@
+3:"$Sreact.fragment"
+4:"/disco-astronomy/_next/static/chunks/3585vhaxbx7o_.js"
+5:"/disco-astronomy/_next/static/chunks/0_k0zh8-zsi7w.js"
+6:"/disco-astronomy/_next/static/chunks/12q5exvnn8rmr.js"
+7:"/disco-astronomy/_next/static/chunks/10bix702qgvnx.js"
+8:I[39756,["$4","$5","$6","$7"],"default"]
+9:I[37457,["$4","$5","$6","$7"],"default"]
+e:"/disco-astronomy/_next/static/chunks/0xzhr22ranem7.js"
+f:"/disco-astronomy/_next/static/chunks/1v4qd0tqi2nyk.js"
+10:"/disco-astronomy/_next/static/chunks/3s32cp0vjvo3f.js"
+11:"/disco-astronomy/_next/static/chunks/2sesm3fctwnk1.js"
+12:"/disco-astronomy/_next/static/chunks/3nehes4bt3471.js"
+13:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsPage"]
+14:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsTitle"]
+15:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsDescription"]
+16:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsBody"]
+17:I[24110,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"Image"]
+18:I[94157,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"Heading"]
+2a:"ViewportBoundary"
+2b:I[97367,["$4","$5","$6","$7"],"$2a"]
+2c:"MetadataBoundary"
+2d:I[97367,["$4","$5","$6","$7"],"$2c"]
+2e:"$Sreact.suspense"
+2f:I[27201,["$4","$5","$6","$7"],"IconMark"]
+b:X
+b:C
+c:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L13",null,{"toc":[{"depth":2,"url":"#move-around-an-image","title":"Move around an image"},{"depth":2,"url":"#colours","title":"Colours"},{"depth":2,"url":"#arrange-the-panels","title":"Arrange the panels"},{"depth":2,"url":"#themes","title":"Themes"}],"children":[["$","$L14",null,{"children":"The workspace"}],["$","$L15",null,{"children":"Panels, layouts and how to move around the images."}],["$","$L16",null,{"children":[["$","p",null,{"children":["$","$L17",null,{"sizes":"(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 900px","alt":"The DISCO workspace after deprojecting AS 209","src":{"src":"/disco-astronomy/_next/static/media/overview.2ue3-uazfnu6i.webp","width":1440,"height":900,"blurWidth":8,"blurHeight":5,"blurDataURL":"data:image/webp;base64,UklGRugAAABXRUJQVlA4TNwAAAAvBwABAM1VICICHgjACQQAAICuViAFeXwAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAACARAC0ANoBAAB4IAAmDAAAAOdfAARITzACAAAAAAAAAAAAAAAAAAAAAAAAAADjBwAxAQDuyfpszAMBqIEAAAA4/8UbQH8AAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAALIs9AAA/66uIHP2RRPSG77dIPl8MDW9p4Q92g3OvWwt6+/62TwU518LebJw8MX+sw4+rkaRH5dY8ZyEJuDy+dYzoJLFDHRbOwsQo5tQB"},"className":"rounded-lg"}]}],"\n",["$","p",null,{"children":"The large area shows images. The panels around it show controls, charts and lists. The toolbar has the drawing tools on the left, then one button for each panel."}],"\n",["$","$L18",null,{"as":"h2","id":"move-around-an-image","children":"Move around an image"}],"\n",["$","div",null,{"className":"relative overflow-auto prose-no-margin my-6","tabIndex":0,"children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"To"}],["$","th",null,{"children":"Do this"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Zoom"}],["$","td",null,{"children":"Scroll over the point of interest"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Pan"}],["$","td",null,{"children":"Drag"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Fit the disk"}],["$","td",null,{"children":["Press ",["$","code",null,{"children":"Home"}]]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Fit the whole image"}],["$","td",null,{"children":["$","strong",null,{"children":"View → Fit Entire Image"}]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Read a value"}],["$","td",null,{"children":"Point at it: position and intensity appear at the top of the image"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Hold the cursor in place"}],["$","td",null,{"children":["Press ",["$","code",null,{"children":"F"}]]}]]}]]}]]}]}],"\n",["$","p",null,{"children":["After ",["$","strong",null,{"children":"Deproject"}],", the original and its results move together: pan, zoom and cursor match in the disk plane. In the ",["$","strong",null,{"children":"Image List"}],", the ",["$","strong",null,{"children":"XY"}]," button of an image turns this on or off, and ",["$","strong",null,{"children":"C"}]," shows its contours."]}],"\n",["$","$L18",null,{"as":"h2","id":"colours","children":"Colours"}],"\n",["$","p",null,{"children":[["$","strong",null,{"children":"Render Config"}]," sets how intensity becomes colour. Drag the red lines on the histogram to clip the range, or choose a percentile. You can change the scaling, the colormap, the bias and contrast, and the colour of blank (NaN) pixels. These change the picture only, never the data."]}],"\n",["$","p",null,{"children":"The deprojected disk, the polar map and the model take the colours of the original, so the same intensity looks the same in all of them. If you change one of them, only that one changes. The residuals have a scale of their own, centred on zero."}],"\n",["$","p",null,{"children":["If the rings look faint beside a bright centre, try the ",["$","strong",null,{"children":"asinh"}]," scaling. The images of this site use it."]}],"\n",["$","$L18",null,{"as":"h2","id":"arrange-the-panels","children":"Arrange the panels"}],"\n",["$","ul",null,{"children":["\n",["$","li",null,{"children":"Drag a tab to move its panel, and drag the borders to resize."}],"\n","$L19","\n","$L1a","\n","$L1b","\n"]}],"\n","$L1c","\n","$L1d","\n","$L1e","\n","$L1f","\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24"]}],"$L25"]}],["$L26","$L27"],"$L28"]}],"p":"$@29","v":null,"s":"$c"}}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"interface/workspace","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}]}]]}],"p":"$@a","v":"$b","s":"$c"},"c":"$Qd"}]]
+1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L2b",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L2d",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$2e",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"The workspace | DISCO"}],["$","meta","1",{"name":"description","content":"Panels, layouts and how to move around the images."}],["$","meta","2",{"property":"og:title","content":"The workspace | DISCO"}],["$","meta","3",{"property":"og:description","content":"Panels, layouts and how to move around the images."}],["$","meta","4",{"property":"og:site_name","content":"DISCO"}],["$","meta","5",{"property":"og:image","content":"https://astrojorgeluis.github.io/disco-astronomy/images/overview.webp"}],["$","meta","6",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","7",{"name":"twitter:title","content":"The workspace | DISCO"}],["$","meta","8",{"name":"twitter:description","content":"Panels, layouts and how to move around the images."}],["$","meta","9",{"name":"twitter:image","content":"https://astrojorgeluis.github.io/disco-astronomy/images/overview.webp"}],["$","link","10",{"rel":"icon","href":"/disco-astronomy/favicon.svg"}],["$","$L2f","11",{}]]}]}],null]}],null]}],"p":"$@30","v":null,"s":"$c"}},"u":"$@31","b":"T-OFPXemsHlhpSvWv0Juo"}
+32:I[6619,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"ThemePicker"]
+33:I[97367,["$4","$5","$6","$7"],"OutletBoundary"]
+19:["$","li",null,{"children":["Open any panel from ",["$","strong",null,{"children":"Widgets"}],", or from the toolbar."]}]
+1a:["$","li",null,{"children":"The buttons at the top right of a panel choose the image it follows, float it over the others, open it in a window for a second screen, or maximize it."}]
+1b:["$","li",null,{"children":[["$","strong",null,{"children":"View → Lock Panel Sizes"}]," prevents changes by accident."]}]
+1c:["$","p",null,{"children":[["$","strong",null,{"children":"View → Layouts"}]," has five arrangements:"]}]
+1d:["$","div",null,{"className":"relative overflow-auto prose-no-margin my-6","tabIndex":0,"children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Layout"}],["$","th",null,{"children":"For"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Overview"}],["$","td",null,{"children":"One large view, split in two after Deproject, with cursor profiles"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Deprojection"}],["$","td",null,{"children":"The deprojected disk in front, with its polar map"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Side by side"}],["$","td",null,{"children":"Original and deprojected, as large as possible"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"All results"}],["$","td",null,{"children":"Deprojected, model, polar map and residuals together"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Radial analysis"}],["$","td",null,{"children":"A large radial profile and Gaussian fit beside the disk"}]]}]]}]]}]}]
+1e:["$","p",null,{"children":[["$","strong",null,{"children":"Save and manage…"}]," in the same menu keeps your own."]}]
+1f:["$","p",null,{"children":["$","$L17",null,{"sizes":"(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 900px","alt":"The All results layout with HD 143006, which has a bright arc","src":{"src":"/disco-astronomy/_next/static/media/results.12p14y--mq9ou.webp","width":1440,"height":900,"blurWidth":8,"blurHeight":5,"blurDataURL":"data:image/webp;base64,UklGRvAAAABXRUJQVlA4TOQAAAAvBwABAM1VICICHgiACQMAAACeH0MUFKAAINQBOAAgAEDgAAAAAAAAAAAAIEgHAOAAQOF3eMpdAAQAAOCBAJxAAAAAnP8qMukjeggAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgIChz7Z7DwTAhAEAAOD8N+gEF5I6wEEAAgA4AAAAAAAAAAAAAADgAAAIAEAEAACuOuC8mUSRbm1cn5vt10h8JfOhdpux6P31SVgm6LdKXpRJfMH63+h8fK9cWB/vVcseRojTb4gWt5Esc997ZWkMxwF8g0p+PuQukt5NMzEB0A8="},"className":"rounded-lg"}]}]
+20:["$","$L18",null,{"as":"h2","id":"themes","children":"Themes"}]
+21:["$","p",null,{"children":[["$","strong",null,{"children":"View → Color Palette"}]," has seven themes, and ",["$","code",null,{"children":"Shift+D"}]," switches between dark and light. Choose a colour to see it:"]}]
+22:["$","$L32",null,{}]
+23:["$","p",null,{"children":["The theme changes the panels and charts, not the colours of your images. The ",["$","strong",null,{"children":"Help"}]," menu hides a few less serious ones."]}]
+24:["$","p",null,{"children":["More options are in ",["$","strong",null,{"children":"File → Preferences…"}]]}]
+25:["$","a",null,{"href":"https://github.com/astrojorgeluis/disco-astronomy/edit/main/DISCO_Source_Git/docs/content/docs/interface/workspace.mdx","className":"text-sm text-fd-muted-foreground hover:text-fd-foreground","children":"Improve this page on GitHub"}]
+26:["$","script","script-0",{"src":"/disco-astronomy/_next/static/chunks/2sesm3fctwnk1.js","async":true}]
+27:["$","script","script-1",{"src":"/disco-astronomy/_next/static/chunks/3nehes4bt3471.js","async":true}]
+28:["$","$L33",null,{"children":["$","$2e",null,{"name":"Next.MetadataOutlet","children":"$@34"}]}]
+31:true
+c:300
+34:null
+c:C
+a:"$undefined"
+30:"$undefined"
+29:"$undefined"

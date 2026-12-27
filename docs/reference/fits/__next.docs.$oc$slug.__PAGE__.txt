@@ -1,0 +1,37 @@
+3:"$Sreact.fragment"
+4:"/disco-astronomy/_next/static/chunks/3585vhaxbx7o_.js"
+5:"/disco-astronomy/_next/static/chunks/0_k0zh8-zsi7w.js"
+6:"/disco-astronomy/_next/static/chunks/12q5exvnn8rmr.js"
+7:"/disco-astronomy/_next/static/chunks/10bix702qgvnx.js"
+8:I[39756,["$4","$5","$6","$7"],"default"]
+9:I[37457,["$4","$5","$6","$7"],"default"]
+e:"/disco-astronomy/_next/static/chunks/0xzhr22ranem7.js"
+f:"/disco-astronomy/_next/static/chunks/1v4qd0tqi2nyk.js"
+10:"/disco-astronomy/_next/static/chunks/3s32cp0vjvo3f.js"
+11:"/disco-astronomy/_next/static/chunks/2sesm3fctwnk1.js"
+12:"/disco-astronomy/_next/static/chunks/3nehes4bt3471.js"
+13:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsPage"]
+14:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsTitle"]
+15:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsDescription"]
+16:I[98330,["$4","$5","$6","$7","$e","$f","$10","$11","$12"],"DocsBody"]
+17:I[97367,["$4","$5","$6","$7"],"OutletBoundary"]
+18:"$Sreact.suspense"
+1b:"ViewportBoundary"
+1c:I[97367,["$4","$5","$6","$7"],"$1b"]
+1d:"MetadataBoundary"
+1e:I[97367,["$4","$5","$6","$7"],"$1d"]
+1f:I[27201,["$4","$5","$6","$7"],"IconMark"]
+b:X
+b:C
+c:X
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L13",null,{"toc":[],"children":[["$","$L14",null,{"children":"FITS images"}],["$","$L15",null,{"children":"What DISCO needs in the header, and what happens when something is missing."}],["$","$L16",null,{"children":[["$","p",null,{"children":"DISCO opens two-dimensional continuum images. Extra axes of length one, such as Stokes and frequency, are ignored. It does not analyse spectral cubes."}],"\n",["$","div",null,{"className":"relative overflow-auto prose-no-margin my-6","tabIndex":0,"children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Keyword"}],["$","th",null,{"children":"Used for"}],["$","th",null,{"children":"Without it"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"children":"CTYPE"}],", ",["$","code",null,{"children":"CRPIX"}],", ",["$","code",null,{"children":"CRVAL"}],", ",["$","code",null,{"children":"CDELT"}]," with ",["$","code",null,{"children":"PC"}]," or ",["$","code",null,{"children":"CD"}]]}],["$","td",null,{"children":"Sky coordinates and pixel size"}],["$","td",null,{"children":"No measurement in arcsec"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"children":"BMAJ"}],", ",["$","code",null,{"children":"BMIN"}],", ",["$","code",null,{"children":"BPA"}]]}],["$","td",null,{"children":"Flux, noise, disk size, DiscoNet"}],["$","td",null,{"children":"Orientation from the outline; no flux in Jy, no size"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"children":"BUNIT"}]}],["$","td",null,{"children":"Units"}],["$","td",null,{"children":"The interface shows the values without converting them"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"children":"RESTFRQ"}],", or a frequency axis"]}],["$","td",null,{"children":"Brightness temperature and dust mass"}],["$","td",null,{"children":["The interface does not show them, unless you give the frequency for the dust mass. The command line assumes 230 GHz for temperatures, says so, and gives no mass. Use ",["$","code",null,{"children":"--freq"}]]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"children":"DATE-OBS"}]," or ",["$","code",null,{"children":"MJD-OBS"}]]}],["$","td",null,{"children":"Motion of the star between images"}],["$","td",null,{"children":"No correction"}]]}]]}]]}]}],"\n",["$","p",null,{"children":[["$","code",null,{"children":"Jy/beam"}]," is converted to ",["$","code",null,{"children":"mJy/beam"}],". Angles follow the FITS convention: from North through East."]}],"\n",["$","p",null,{"children":"Blank pixels (NaN) stay blank in every result and are left out of all averages."}]]}],["$","a",null,{"href":"https://github.com/astrojorgeluis/disco-astronomy/edit/main/DISCO_Source_Git/docs/content/docs/reference/fits.mdx","className":"text-sm text-fd-muted-foreground hover:text-fd-foreground","children":"Improve this page on GitHub"}]]}],[["$","script","script-0",{"src":"/disco-astronomy/_next/static/chunks/2sesm3fctwnk1.js","async":true}],["$","script","script-1",{"src":"/disco-astronomy/_next/static/chunks/3nehes4bt3471.js","async":true}]],["$","$L17",null,{"children":["$","$18",null,{"name":"Next.MetadataOutlet","children":"$@19"}]}]]}],"p":"$@1a","v":null,"s":"$c"}}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"reference/fits","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}]}]]}],"p":"$@a","v":"$b","s":"$c"},"c":"$Qd"}]]
+1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L1c",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1e",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$18",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"FITS images | DISCO"}],["$","meta","1",{"name":"description","content":"What DISCO needs in the header, and what happens when something is missing."}],["$","meta","2",{"property":"og:title","content":"FITS images | DISCO"}],["$","meta","3",{"property":"og:description","content":"What DISCO needs in the header, and what happens when something is missing."}],["$","meta","4",{"property":"og:site_name","content":"DISCO"}],["$","meta","5",{"property":"og:image","content":"https://astrojorgeluis.github.io/disco-astronomy/images/overview.webp"}],["$","meta","6",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","7",{"name":"twitter:title","content":"FITS images | DISCO"}],["$","meta","8",{"name":"twitter:description","content":"What DISCO needs in the header, and what happens when something is missing."}],["$","meta","9",{"name":"twitter:image","content":"https://astrojorgeluis.github.io/disco-astronomy/images/overview.webp"}],["$","link","10",{"rel":"icon","href":"/disco-astronomy/favicon.svg"}],["$","$L1f","11",{}]]}]}],null]}],null]}],"p":"$@20","v":null,"s":"$c"}},"u":"$@21","b":"T-OFPXemsHlhpSvWv0Juo"}
+19:null
+21:true
+c:300
+c:C
+a:"$undefined"
+20:"$undefined"
+1a:"$undefined"
