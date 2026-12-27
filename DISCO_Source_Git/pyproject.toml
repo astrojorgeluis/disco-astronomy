@@ -37,7 +37,6 @@ dependencies = [
     "astroquery>=0.4.7",
     "numpy>=1.24.0",
     "onnxruntime>=1.17.0",
-    "tqdm>=4.66.0",
     "pydantic>=2.0.0",
 ]
 

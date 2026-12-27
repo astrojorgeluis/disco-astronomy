@@ -58,6 +58,23 @@ function ring(image, frame, r, east = 0, north = 0) {
   return { mean, count, variance: count ? Math.max(0, squares / count - mean * mean) : 0 };
 }
 
+/** How many independent measurements each ring holds, as in disco/core/science.py. */
+function independentSamples(image, { incl, pa }, radius) {
+  const angle = Number(image.header.find((row) => row.key === 'BPA')?.value) || 0, turn = (pa - angle) * RAD, [major, minor] = image.beam;
+  const points = Array.from({ length: AZIMUTHS }, (_, i) => {
+    const t = (2 * Math.PI * i) / AZIMUTHS, along = Math.cos(t), across = Math.sin(t) * Math.cos(incl * RAD);
+    return [(along * Math.cos(turn) - across * Math.sin(turn)) / major, (along * Math.sin(turn) + across * Math.cos(turn)) / (minor || major)];
+  });
+  const apart = points.flatMap(([a, b]) => points.map(([c, d]) => (a - c) ** 2 + (b - d) ** 2));
+  return radius.map((r) => apart.length / apart.reduce((sum, d) => sum + Math.exp(-2 * Math.LN2 * r * r * d), 0));
+}
+
+/** Error of the mean around a ring: its scatter, or the noise of the image where the ring is one measurement. */
+function ringError({ variance, count }, held, noise) {
+  const independent = Math.min(Math.max(held, 1), Math.max(count, 1));
+  return Math.sqrt(Math.max((variance * independent) / Math.max(independent - 1, 1), noise ** 2) / independent);
+}
+
 /** How much the profile moves when the geometry moves within its errors. */
 function geometryError(image, params, radius, mean) {
   const { incl, pa, incl_err: tilt, pa_err: turn, centre_err: centre } = params;
@@ -138,10 +155,11 @@ export function analyze(image, params) {
     axes: name === 'polar' ? [axis('Radius', 0, scale), axis('Azimuth', 0, 2, -180, 'deg')] : [axis('Disk minor-axis offset', dim / 2, scale), axis('Disk major-axis offset', dim / 2, scale)],
     azimuth_convention: '0 = positive major axis; positive towards positive minor axis', regions_supported: false,
   };
+  const held = independentSamples(image, params, radius), { stddev: sky } = noise(image, params);
   const native = list(mean), tb = list(mean.map((v) => v * units.tb_factor));
   const profile = {
     radius, native, native_unit: unit, intensity: tb, intensity_unit: 'K', tb, tb_available: true, tb_reason: null, raw: native, raw_intensity: native, units,
-    native_error: list(rings.map(({ variance, count }, i) => Math.sqrt(variance / Math.max(1, Math.min(count, Math.max(1, (2 * Math.PI * radius[i]) / Math.max(scale, image.beam[0]))))))),
+    native_error: list(rings.map((r, i) => ringError(r, held[i], sky))),
     coverage: rings.map(({ count }) => count / AZIMUTHS), cumulative: apertures(image, frame, params, radius), geometry_error: geometryError(image, params, radius, mean),
   };
   return { results, products, profile, geometry: { fov_cartesian: fov, fov_polar: rout, pixel_scale: scale, center: [cx, cy], incl, pa } };

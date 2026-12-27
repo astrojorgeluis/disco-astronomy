@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+from disco.core.units import header_frequency
 from disco.server.jobs import _lock
 from disco.server.pyramid import resolve_array
 from disco.server.session import store
@@ -104,6 +105,9 @@ def export_fits(p: ExportSnapshot):
         for key in ("BUNIT", "BMAJ", "BMIN", "BPA", "RESTFRQ", "RESTFREQ", "OBJECT", "TELESCOP", "INSTRUME"):
             if key in original_header:
                 header[key] = original_header[key]
+        frequency, _ = header_frequency(original_header)
+        if frequency:
+            header["HIERARCH DISCO FREQUENCY"] = (frequency, "Hz")
     else:
         if not metadata:
             raise HTTPException(409, "Product calibration is unavailable")

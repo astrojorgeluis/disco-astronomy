@@ -31,6 +31,12 @@ def test_dust_mass_matches_a_direct_calculation():
 def test_frequencies_by_file_name():
     assert cli.parse_frequencies(["225"]) == [("", 225e9)]
     assert cli.parse_frequencies(["Band_6=225", "Band_8=405"]) == [("band_6", 225e9), ("band_8", 405e9)]
+    for order in (1, -1):
+        given = cli.parse_frequencies(["Band_1=40", "Band_10=870", "100"][::order])
+        assert cli.frequency_for("Disk_Band_1.fits", given) == 40e9
+        assert cli.frequency_for("Disk_Band_10.fits", given) == 870e9
+        assert cli.frequency_for("Disk_Band_6.fits", given) == 100e9
+    assert cli.frequency_for("Disk_Band_10.fits", cli.parse_frequencies(["Band_1=40"])) is None
     for bad in ("abc", "Band_6=", "0", "-3", "nan"):
         with pytest.raises(ValueError, match="--freq"):
             cli.parse_frequencies([bad])

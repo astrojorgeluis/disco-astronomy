@@ -12,13 +12,15 @@ All errors are 1σ unless noted.
 | R68, R90 | A tenth of the beam, 2% of the radius, and the flux that may hide in the noise | Emission that the interferometer filtered out |
 | Flux | Noise of the image over the area, and the calibration | Filtered emission |
 | Dust mass | Flux and distance | Temperature, opacity and optical depth, which usually matter more |
-| Gaussian fit | The fit | The beam, the choice of how many, and the [widening by deprojection](/docs/interface/geometry#what-is-lost) |
+| Gaussian fit | Noise shared by the points within a beam, and how much the profile departs from Gaussians | The beam itself, the choice of how many, and the [widening by deprojection](/docs/interface/geometry#what-is-lost) |
 
 `Rout` has no error because it is a choice: the radius used for the analysis.
 
 ## Two errors in the radial profile
 
-**Error estimate** comes from the scatter of the pixels around each ring. It grows with noise and with real asymmetries.
+**Error estimate** is the error of the mean around each ring. It comes from the scatter of the pixels, so it grows with noise and with real asymmetries. DISCO counts how many independent measurements fit around the ring, given the beam, the inclination and the position angle. Near the centre the whole ring is one measurement and does not scatter, so there the noise of the sky sets the error.
+
+Neighbouring radii within a beam share their noise: their errors are not independent.
 
 **Geometry error** answers another question: how would the profile change if the orientation and centre were slightly off? DISCO moves each by its error in both directions, measures the profile again and adds the changes in quadrature.
 
@@ -32,7 +34,9 @@ The calibration error, 10% by default, affects every flux of an observation in t
 
 ## How they were checked
 
-On simulated disks with known answers that had no part in training or adjusting: 65% of the measured R68 and 80% of the R90 fall within the error, and over 90% within twice the error. For orientations, see the [comparison with DSHARP](/docs/science/validation).
+On simulated disks with known answers that had no part in training or adjusting: 65% of the measured R68 and 80% of the R90 fall within the error, and over 90% within twice the error. In 2520 fits to the profiles of 1080 simulated disks, with noise between 9 and 60 times below the peak, 73% of the fitted heights, radii and widths fell within the error and 97% within twice the error, against the same fit without noise. For orientations, see the [comparison with DSHARP](/docs/science/validation).
+
+The error estimate of the profile was compared with how much the mean of each ring really changes between 250 images with different noise, for six combinations of beam and inclination up to 75°. They agreed within 11%, except for one range of radii at 75°, where the error was twice the real one.
 
 ## Warnings
 

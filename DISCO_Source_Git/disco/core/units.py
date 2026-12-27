@@ -35,16 +35,33 @@ def get_pixel_scale_arcsec(header) -> float:
     return 0.03
 
 
+def header_frequency(header) -> tuple[float | None, str | None]:
+    """Frequency of the image in Hz and the key that gives it, or ``(None, None)``.
+
+    The frequency axis goes first: it says where a continuum image was observed, while
+    ``RESTFRQ`` is often that of a line in the same data. ``DISCO FREQUENCY`` is
+    written in the images that DISCO saves without that axis.
+    """
+    def number(key, default=0.0):
+        try:
+            value = float(header.get(key, default))
+        except (TypeError, ValueError):
+            return default
+        return value if np.isfinite(value) else default
+
+    units = {"KHZ": 1e3, "MHZ": 1e6, "GHZ": 1e9}
+    axes = [i for i in range(1, 6) if "FREQ" in str(header.get(f"CTYPE{i}", "") or "").upper()]
+    found = [("DISCO FREQUENCY", number("DISCO FREQUENCY"))]
+    for i in axes:
+        scale = units.get(str(header.get(f"CUNIT{i}", "") or "").strip().upper(), 1.0)
+        found.append((f"CRVAL{i}", number(f"CRVAL{i}") * scale))
+    found += [(key, number(key)) for key in ("RESTFRQ", "RESTFREQ")]
+    return next(((hz, key) for key, hz in found if hz > 0), (None, None))
+
+
 def get_rest_frequency_hz(header) -> float:
-    """Resolve rest frequency from RESTFRQ or frequency axis CRVALn."""
-    restfrq = header.get("RESTFRQ", 0)
-    if restfrq:
-        return float(restfrq)
-    for axis in (3, 4):
-        ctype = str(header.get(f"CTYPE{axis}", "")).upper()
-        if "FREQ" in ctype:
-            return float(header.get(f"CRVAL{axis}", 230e9))
-    return 230e9
+    """Frequency of the image in Hz, or 230 GHz when the header has none."""
+    return header_frequency(header)[0] or DEFAULT_RESTFRQ_HZ
 
 
 def normalize_bunit_to_mjy(data: np.ndarray, header) -> tuple[np.ndarray, object]:
@@ -102,42 +119,12 @@ BUNIT_HEURISTIC_MAX = 5.0
 
 
 def resolve_restfrq(header):
-    """Resolve observing frequency in Hz for Tb conversion.
+    """Frequency of the image in Hz, whether 230 GHz was assumed, and where it came from.
 
-    Preference order: ``RESTFRQ`` → spectral ``CRVALn`` (FREQ axis) →
-    ``DEFAULT_RESTFRQ_HZ`` (230 GHz) with a warning flag.
-
-    Returns
-    -------
-    restfrq_hz : float
-    used_fallback : bool
-        True when the 230 GHz default was used.
-    source : str
-        Short label of which header path supplied the value.
+    See :func:`header_frequency` for the order in which the header is read.
     """
-    restfrq = header.get("RESTFRQ", None)
-    try:
-        restfrq = float(restfrq) if restfrq is not None else 0.0
-    except (TypeError, ValueError):
-        restfrq = 0.0
-
-    if restfrq > 0:
-        return restfrq, False, "RESTFRQ"
-
-    for axis, ctype_key, crval_key in (
-        (3, "CTYPE3", "CRVAL3"),
-        (4, "CTYPE4", "CRVAL4"),
-    ):
-        ctype = str(header.get(ctype_key, "") or "")
-        if "FREQ" in ctype.upper():
-            try:
-                crval = float(header.get(crval_key, 0) or 0)
-            except (TypeError, ValueError):
-                crval = 0.0
-            if crval > 0:
-                return crval, False, crval_key
-
-    return DEFAULT_RESTFRQ_HZ, True, "default_230GHz"
+    hz, source = header_frequency(header)
+    return (hz, False, source) if hz else (DEFAULT_RESTFRQ_HZ, True, "default_230GHz")
 
 
 def normalize_flux_units(data, header, heuristic_max=BUNIT_HEURISTIC_MAX):
@@ -154,7 +141,8 @@ def normalize_flux_units(data, header, heuristic_max=BUNIT_HEURISTIC_MAX):
     warnings : list[str]
     """
     warnings = []
-    data = np.asarray(data, dtype=np.float64)
+    # Single precision stays single: large images would need twice the memory.
+    data = np.asarray(data, dtype=np.float32 if getattr(data, "dtype", None) == np.float32 else np.float64)
     bunit = str(header.get("BUNIT", "") or "").strip().upper()
 
     if bunit in ("JY/BEAM", "JY/B"):

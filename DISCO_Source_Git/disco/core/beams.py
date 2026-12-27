@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import fftconvolve
 
 
 def get_alma_beam(sigma_maj, sigma_min, bpa_rad, size=15):
@@ -59,3 +60,17 @@ def make_gaussian_kernel_casa(bmaj_c, bmin_c, pa_c, pixel_scale):
     Yrot = -X * np.sin(th) + Y * np.cos(th)
     kernel = np.exp(-(Xrot ** 2 / (2 * sigma_maj ** 2) + Yrot ** 2 / (2 * sigma_min ** 2)))
     return kernel / np.sum(kernel)
+
+
+def smooth_image(image, kernel, scale=1.0, rows=1024):
+    """Convolve and scale an image by strips: a large one at once needs several GB."""
+    reach = kernel.shape[0] // 2
+    out = np.empty(image.shape, dtype=np.float32)
+    for start in range(0, len(image), rows):
+        end = min(len(image), start + rows)
+        first = max(0, start - reach)
+        strip = np.asarray(image[first : min(len(image), end + reach)], dtype=np.float64)
+        # Zeros beyond the image, as in a convolution of all of it.
+        full = fftconvolve(strip, kernel, mode="full")[:, reach : reach + image.shape[1]]
+        out[start:end] = full[start - first + reach : end - first + reach] * scale
+    return out

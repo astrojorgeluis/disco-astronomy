@@ -9,7 +9,7 @@ authors:
 title: "DISCO: Deprojection Image Software for Circumstellar Objects"
 # No abstract here: Zenodo would show it instead of the notes of the release.
 type: software
-version: 2.0.0
+version: 2.0.1
 doi: "10.5281/zenodo.19999239"
 url: "https://github.com/astrojorgeluis/disco-astronomy"
 repository-code: "https://github.com/astrojorgeluis/disco-astronomy"
@@ -26,7 +26,7 @@ preferred-citation:
     - family-names: "Guzmán-Lazo"
       given-names: "Jorge Luis"
   title: "DISCO: Deprojection Image Software for Circumstellar Objects"
-  version: "v2.0.0"
+  version: "v2.0.1"
   year: 2026
   publisher:
     name: "Zenodo"

@@ -37,10 +37,11 @@ const ways = [
     items: ['A whole folder with one command', 'One table with every disk, its errors and its warnings', 'Several bands of a disk at one common beam', 'Works in scripts and on servers'],
     command: `$ disco-start AS209_continuum.fits --csv on
 
-Geometry  : i = 34.9° ± 1.0°  |  PA = 85.8° ± 1.8°
-Disk size : R68 = 0.662 ± 0.289"  |  R90 = 1.044 ± 0.087"
-Flux      : 257.2 ± 26 mJy
-Dust mass : 106 ± 11 M_earth  (20 K, if optically thin)`,
+Inclination      34.9° ± 1.0°
+Position angle   85.8° ± 1.8°
+Disk size        R90 = 1.044 ± 0.087"  =  127 ± 11 au
+Flux             257 ± 26 mJy
+Dust mass        97.1 ± 9.7 Earth masses`,
     url: '/docs/cli/usage',
     action: 'Use the command line',
   },

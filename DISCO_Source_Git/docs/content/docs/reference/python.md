@@ -133,6 +133,28 @@ error in each direction. The root mean square of the two changes is kept, becaus
 at the top of a ring both lower the profile, and the four are added in quadrature.
 `None` without errors: a geometry set by hand declares none.
 
+### `independent_samples`
+
+```python
+independent_samples(radius, header, incl, pa, count)
+```
+
+How many independent measurements the mean of `count` points around each ring holds.
+
+Noise is shared between points that lie within about a beam on the sky, where an
+inclined ring is an ellipse and the beam may be another. `count` without a beam.
+
+### `ring_error`
+
+```python
+ring_error(variance, independent, noise=None)
+```
+
+Error of the mean around a ring from the scatter of its points.
+
+Near the centre all the points are the same measurement and do not scatter: there the
+noise of the image is what counts.
+
 ### `background_noise`
 
 ```python
@@ -201,7 +223,7 @@ Radial profiles, model/residuals, Gaussian ring fit, and analysis pipeline.
 ### `extract_profile`
 
 ```python
-extract_profile(data, header, incl, pa, pixel_scale, cx, cy, limit_arcsec)
+extract_profile(data, header, incl, pa, pixel_scale, cx, cy, limit_arcsec, noise=None)
 ```
 
 Azimuthally-averaged brightness-temperature profile (CLI-compatible).
@@ -209,7 +231,7 @@ Azimuthally-averaged brightness-temperature profile (CLI-compatible).
 ### `run_analysis_pipeline`
 
 ```python
-run_analysis_pipeline(data, header, cx, cy, pa, incl, rout, fit_rmin=0.0, fit_rmax=0.0, display_dim=None, fov_margin=1.15, fov_arcsec=None, fit_components=1, fit_guesses=None, fit_baseline='constant')
+run_analysis_pipeline(data, header, cx, cy, pa, incl, rout, fit_rmin=0.0, fit_rmax=0.0, display_dim=None, fov_margin=1.15, fov_arcsec=None, fit_components=1, fit_guesses=None, fit_baseline='constant', noise=None)
 ```
 
 Shared interactive science pipeline with explicit physical coordinates.
@@ -406,13 +428,25 @@ get_pixel_scale_arcsec(header)
 
 Return pixel scale in arcsec from CDELT, CD, or PC matrices.
 
+### `header_frequency`
+
+```python
+header_frequency(header)
+```
+
+Frequency of the image in Hz and the key that gives it, or `(None, None)`.
+
+The frequency axis goes first: it says where a continuum image was observed, while
+`RESTFRQ` is often that of a line in the same data. `DISCO FREQUENCY` is
+written in the images that DISCO saves without that axis.
+
 ### `get_rest_frequency_hz`
 
 ```python
 get_rest_frequency_hz(header)
 ```
 
-Resolve rest frequency from RESTFRQ or frequency axis CRVALn.
+Frequency of the image in Hz, or 230 GHz when the header has none.
 
 ### `normalize_bunit_to_mjy`
 
@@ -437,18 +471,9 @@ Convert mJy/beam intensity to brightness temperature [K].
 resolve_restfrq(header)
 ```
 
-Resolve observing frequency in Hz for Tb conversion.
+Frequency of the image in Hz, whether 230 GHz was assumed, and where it came from.
 
-Preference order: `RESTFRQ` → spectral `CRVALn` (FREQ axis) →
-`DEFAULT_RESTFRQ_HZ` (230 GHz) with a warning flag.
-
-Returns
--------
-restfrq_hz : float
-used_fallback : bool
-    True when the 230 GHz default was used.
-source : str
-    Short label of which header path supplied the value.
+See :func:`header_frequency` for the order in which the header is read.
 
 ### `normalize_flux_units`
 
@@ -479,6 +504,14 @@ make_gaussian_kernel_casa(bmaj_c, bmin_c, pa_c, pixel_scale)
 ```
 
 Unit-sum Gaussian for a sky image: PA from North through East, East to the left.
+
+### `smooth_image`
+
+```python
+smooth_image(image, kernel, scale=1.0, rows=1024)
+```
+
+Convolve and scale an image by strips: a large one at once needs several GB.
 
 ## `disco.core.regions`
 

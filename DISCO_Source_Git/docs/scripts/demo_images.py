@@ -19,6 +19,7 @@ from disco.core.disk_measure import measure_disk
 from disco.core.fits_io import header_to_list, open_continuum
 from disco.core.profiles import run_measured_analysis
 from disco.core.science import DiskFrame, background_noise, safe, unit_contract
+from disco.core.units import header_frequency
 from disco.server.pyramid import _compute_stats
 
 OUT = Path(__file__).resolve().parents[2] / "client" / "demo" / "images"
@@ -53,12 +54,11 @@ def reduce(path, block, side):
         "CUNIT2",
         "RADESYS",
         "EQUINOX",
-        "RESTFRQ",
     ):
         if key in header:
             out[key] = header[key]
-    if "RESTFRQ" not in out and "FREQ" in str(header.get("CTYPE3", "")):
-        out["RESTFRQ"] = header["CRVAL3"]
+    # The small image has no frequency axis.
+    out["RESTFRQ"] = header_frequency(header)[0]
     for axis, start in (("1", x0), ("2", y0)):
         out["CDELT" + axis] = header["CDELT" + axis] * block
         out["CRPIX" + axis] = (header["CRPIX" + axis] - start - 0.5) / block + 0.5

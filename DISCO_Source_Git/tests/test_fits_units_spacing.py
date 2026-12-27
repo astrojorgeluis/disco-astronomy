@@ -11,12 +11,20 @@ from disco.core.fits_utils import (
 )
 
 
-def test_resolve_restfrq_prefers_restfrq():
+def test_the_frequency_of_the_image_goes_before_that_of_a_line():
     h = fits.Header({"RESTFRQ": 345e9, "CRVAL3": 230e9, "CTYPE3": "FREQ"})
     hz, fallback, src = resolve_restfrq(h)
-    assert abs(hz - 345e9) < 1.0
+    assert abs(hz - 230e9) < 1.0
     assert fallback is False
-    assert src == "RESTFRQ"
+    assert src == "CRVAL3"
+
+    h["CRVAL3"], h["CUNIT3"] = 230.0, "GHz"
+    assert resolve_restfrq(h)[0] == 230e9
+    h["CTYPE3"] = "VRAD"
+    assert resolve_restfrq(h) == (345e9, False, "RESTFRQ")
+    # An image that DISCO saved keeps its frequency without the axis.
+    h["HIERARCH DISCO FREQUENCY"] = 231e9
+    assert resolve_restfrq(h)[0] == 231e9
 
 
 def test_resolve_restfrq_freq_axis_then_default():
