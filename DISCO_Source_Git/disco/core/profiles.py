@@ -23,8 +23,10 @@ def _nanmean_axis0(arr):
     return out
 
 
-def extract_profile(data, header, incl, pa, pixel_scale, cx, cy, limit_arcsec):
+def extract_profile(data, header, incl, pa, pixel_scale, cx, cy, limit_arcsec, noise=None):
     """Azimuthally-averaged brightness-temperature profile (CLI-compatible)."""
+    from disco.core.science import independent_samples, ring_error
+
     pa_rad, incl_rad = np.radians(pa), np.radians(incl)
     # The grid has native pixels: a large disk needs a larger one to fit.
     dim = max(1000, 2 * int(np.ceil(limit_arcsec / pixel_scale)) + 4)
@@ -33,7 +35,13 @@ def extract_profile(data, header, incl, pa, pixel_scale, cx, cy, limit_arcsec):
     Xrot = np.cos(pa_rad) * Xc + np.sin(pa_rad) * Y
     Yrot = -np.sin(pa_rad) * Xc + np.cos(pa_rad) * Y
     coords = [Yrot + cy, -Xrot + cx]
-    deproj = map_coordinates(data, coords, order=3, mode="constant", cval=0.0)
+    # A cubic spline is fitted to all the pixels it is given: only those around the disk are needed.
+    (y0, y1), (x0, x1) = (
+        (max(0, int(axis.min()) - 40), min(size, int(axis.max()) + 41)) for axis, size in zip(coords, data.shape)
+    )
+    if y1 > y0 and x1 > x0:
+        data, coords = data[y0:y1, x0:x1], [coords[0] - y0, coords[1] - x0]
+    deproj = map_coordinates(np.asarray(data, dtype=np.float64), coords, order=3, mode="constant", cval=0.0)
 
     max_radius_pix = int(dim / 2.0)
     R, TH = np.meshgrid(
@@ -48,12 +56,8 @@ def extract_profile(data, header, incl, pa, pixel_scale, cx, cy, limit_arcsec):
     std_full = np.nanstd(polar_flipped, axis=0)
 
     r_arcsec = radial_pixel_grid(max_radius_pix) * pixel_scale
-    bmaj = header.get("BMAJ", 0) * 3600
-    if bmaj > 0:
-        n_eff = np.maximum(1.0, 2 * np.pi * np.maximum(r_arcsec, pixel_scale) / bmaj)
-    else:
-        n_eff = np.ones_like(r_arcsec) * 361.0
-    err_full = std_full / np.sqrt(n_eff)
+    independent = independent_samples(r_arcsec, header, incl, pa, 360)
+    err_full = ring_error(std_full**2, independent, noise)
 
     tb_prof = mjy_to_tb(prof_full, header)
     # Scalar factor so errors share TB units even where intensity ≈ 0
@@ -158,12 +162,12 @@ def _json_safe(values):
 
 def run_analysis_pipeline(data, header, cx, cy, pa, incl, rout, fit_rmin=0.0, fit_rmax=0.0,
                           display_dim=None, fov_margin=1.15, fov_arcsec=None, fit_components=1,
-                          fit_guesses=None, fit_baseline="constant"):
+                          fit_guesses=None, fit_baseline="constant", noise=None):
     """Shared interactive science pipeline with explicit physical coordinates."""
     from disco.core.science import analyze
     return analyze(data, header, cx, cy, incl, pa, rout, fit_rmin, fit_rmax,
                    fov_arcsec=fov_arcsec, display_dim=display_dim, fov_margin=fov_margin,
-                   fit_components=fit_components, fit_guesses=fit_guesses, fit_baseline=fit_baseline)
+                   fit_components=fit_components, fit_guesses=fit_guesses, fit_baseline=fit_baseline, noise=noise)
 
 
 def run_measured_analysis(data, header, incl_err=None, pa_err=None, centre_err=None, **params):
@@ -174,9 +178,10 @@ def run_measured_analysis(data, header, incl_err=None, pa_err=None, centre_err=N
     The noise needs pixels beyond the crop that the analysis reads.
     """
     from disco.core.science import DiskFrame, add_flux_noise, background_noise, geometry_error, safe
-    result = run_analysis_pipeline(data, header, **params)
+
     place = [params[key] for key in ("cx", "cy", "incl", "pa")]
     noise = background_noise(data, header, *place, params["rout"])
+    result = run_analysis_pipeline(data, header, noise=noise, **params)
     add_flux_noise(result["profile"]["cumulative"], header, DiskFrame(header, *place), noise)
     profile = result["profile"]
     mean = np.array(profile["native"], float)

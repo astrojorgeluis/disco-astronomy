@@ -73,7 +73,7 @@ def export_python_script():
     lines = [
         "# DISCO session script (auto-generated)",
         "from disco.core.fits_io import load_fits",
-        "from disco.core.profiles import run_analysis_pipeline",
+        "from disco.core.profiles import run_measured_analysis",
         "",
     ]
     for event in store.history:
@@ -85,7 +85,7 @@ def export_python_script():
         elif action == "run_pipeline":
             p = payload.get("params") or {}
             lines.append(
-                "result = run_analysis_pipeline("
+                "result = run_measured_analysis("
                 f"img['data'], img['header'], cx={p.get('cx')}, cy={p.get('cy')}, "
                 f"pa={p.get('pa')}, incl={p.get('incl')}, rout={p.get('rout')}, "
                 f"fit_rmin={p.get('fit_rmin', 0)}, fit_rmax={p.get('fit_rmax', 0)})"

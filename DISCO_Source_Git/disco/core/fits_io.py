@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import os
 import time
+from contextlib import redirect_stdout
 from importlib.util import find_spec
 
 import astropy.units as u
@@ -295,7 +297,8 @@ MAX_RUWE = 2.5
 
 
 def _gaia_rows(centre, radius):
-    from astroquery.gaia import GaiaClass
+    with redirect_stdout(io.StringIO()):  # The archive prints its news on import.
+        from astroquery.gaia import GaiaClass
 
     columns = ["ra", "dec", "pmra", "pmdec", "parallax", "parallax_error", "ruwe"]
     query = (

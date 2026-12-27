@@ -17,6 +17,7 @@ from scipy import ndimage
 from scipy.ndimage import map_coordinates
 
 from disco.core.gaussians import MAX_COMPONENTS, fit_profile  # noqa: F401
+from disco.core.units import header_frequency
 
 
 def safe(values):
@@ -206,17 +207,8 @@ def unit_contract(header, pixel_area):
             beam = np.pi * major * minor / (4 * np.log(2)) * (np.pi / 180) ** 2 * u.sr
     except (ValueError, TypeError):
         pass
-    freq = None
-    for key in ["RESTFRQ", "RESTFREQ"] + [
-        f"CRVAL{i}" for i in range(1, 6) if "FREQ" in str(header.get(f"CTYPE{i}", "")).upper()
-    ]:
-        try:
-            value = float(header.get(key, 0))
-            if np.isfinite(value) and value > 0:
-                freq = value * u.Hz
-                break
-        except (ValueError, TypeError):
-            pass
+    hz, _ = header_frequency(header)
+    freq = hz * u.Hz if hz else None
     factor = None
     tb_factor = None
     reason = None
@@ -296,6 +288,39 @@ def geometry_error(source, header, cx, cy, incl, pa, radius, mean, incl_err=None
     moved = np.full(count.shape, np.nan)
     np.divide(np.where(good, samples, 0).sum(axis=2), count, out=moved, where=count > 0)
     return np.sqrt((((moved - np.asarray(mean, float)) ** 2).mean(axis=1)).sum(axis=0))
+
+
+def independent_samples(radius, header, incl, pa, count):
+    """How many independent measurements the mean of ``count`` points around each ring holds.
+
+    Noise is shared between points that lie within about a beam on the sky, where an
+    inclined ring is an ellipse and the beam may be another. ``count`` without a beam.
+    """
+    radius = np.asarray(radius, float)
+    major, minor = (abs(float(header.get(key, 0) or 0)) * 3600 for key in ("BMAJ", "BMIN"))
+    if not major or not len(radius):
+        return np.full(len(radius), float(count))
+    theta = 2 * np.pi * np.arange(count) / count
+    turn = np.deg2rad(pa - float(header.get("BPA", 0) or 0))
+    along, across = np.cos(theta), np.sin(theta) * np.cos(np.deg2rad(incl))
+    # In beams, along the axes of the beam.
+    u = (along * np.cos(turn) - across * np.sin(turn)) / major
+    v = (along * np.sin(turn) + across * np.cos(turn)) / (minor or major)
+    apart = (u[:, None] - u) ** 2 + (v[:, None] - v) ** 2
+    # It changes slowly with the radius.
+    nodes = np.unique(np.concatenate([np.linspace(0, 1, 24), np.linspace(0, 1, 24) ** 3])) * radius.max()
+    held = [1 / np.mean(np.exp(-2 * np.log(2) * r**2 * apart)) for r in nodes]
+    return np.interp(radius, nodes, held)
+
+
+def ring_error(variance, independent, noise=None):
+    """Error of the mean around a ring from the scatter of its points.
+
+    Near the centre all the points are the same measurement and do not scatter: there the
+    noise of the image is what counts.
+    """
+    scatter = np.asarray(variance, float) * independent / np.maximum(independent - 1, 1)
+    return np.sqrt(np.maximum(scatter, noise["stddev"] ** 2 if noise else 0) / independent)
 
 
 def background_noise(source, header, cx, cy, incl, pa, rout):
@@ -553,6 +578,7 @@ def analyze(
     fit_components=1,
     fit_guesses=None,
     fit_baseline="constant",
+    noise=None,
 ):
     frame = DiskFrame(header, cx, cy, incl, pa)
     if not np.isfinite(rout) or rout <= 0:
@@ -604,8 +630,8 @@ def analyze(
     np.divide(np.where(good, samples, 0).sum(axis=0), count, out=mean, where=count > 0)
     variance = np.where(good, (samples - mean) ** 2, 0).sum(axis=0) / np.maximum(count, 1)
     beam_major = float(header.get("BMAJ", 0) or 0) * 3600
-    independent = np.minimum(count, np.maximum(1, 2 * np.pi * radius / max(scale, beam_major)))
-    stderr = np.sqrt(variance / np.maximum(independent, 1))
+    independent = np.clip(independent_samples(radius, header, incl, pa, len(samples)), 1, np.maximum(count, 1))
+    stderr = ring_error(variance, independent, noise)
     contract = unit_contract(header, frame.area)
     tb = mean * contract["tb_factor"] if contract["tb_factor"] is not None else np.full(len(radius), np.nan)
     if (fit_components == 0 or fit_guesses) and fit_rmax <= 0:

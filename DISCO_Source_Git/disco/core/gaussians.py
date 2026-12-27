@@ -14,6 +14,9 @@ MAX_COMPONENTS = 10
 FWHM = 2 * np.sqrt(2 * np.log(2))
 # A Gaussian never describes a real ring better than this fraction of its height.
 TOLERANCE = 0.04
+# The levels that decide what is a ring were set on real and simulated disks in units of
+# this share of the error of the profile.
+SENSITIVITY = 0.75
 BASELINES = ("none", "constant", "linear")
 
 
@@ -38,8 +41,7 @@ def _jacobian(x, popt):
 def _solve(x, y, weight, seeds, lower, upper, free, evaluations=400):
     """Bounded fit of the parameters marked in ``free``; the others keep their seed.
 
-    Returns (parameters, errors, chi squared). The errors describe the scatter
-    around the model, and are None for a parameter that was not fitted.
+    Returns (parameters, which were free, chi squared).
     """
     p, free = np.array(seeds, float), np.asarray(free, bool)
     lo, hi = np.asarray(lower, float)[free], np.asarray(upper, float)[free]
@@ -61,14 +63,38 @@ def _solve(x, y, weight, seeds, lower, upper, free, evaluations=400):
         p = full(fit.x)
     residual = (_gaussians(x, p) - y) * weight
     chi = float(residual @ residual)
-    errors = np.full(len(p), np.nan)
-    if free.any():
-        jac = _jacobian(x, p)[:, free] * weight[:, None]
-        scale = np.linalg.norm(jac, axis=0)
-        scale[scale == 0] = 1
-        inverse = np.linalg.pinv((jac / scale).T @ (jac / scale))
-        errors[free] = np.sqrt(np.maximum(0, np.diag(inverse)) * chi / max(1, len(x) - free.sum())) / scale
-    return p, errors, chi
+    return p, free, chi
+
+
+def _errors(x, y, weight, popt, free, resolution, noise=None):
+    """Errors of the free parameters, and NaN for the others.
+
+    Points closer than a beam repeat the same noise, so they count as few
+    measurements. The errors follow the measured ``noise``, and grow when the
+    profile departs from the model by more than it: a ring is seldom a Gaussian.
+    """
+    errors = np.full(len(popt), np.nan)
+    if not free.any():
+        return errors
+    jac = _jacobian(x, popt)[:, free] * weight[:, None]
+    scale = np.linalg.norm(jac, axis=0)
+    scale[scale == 0] = 1
+    jac = jac / scale
+    solve = np.linalg.pinv(jac.T @ jac) @ jac.T
+    known = np.zeros(len(x)) if noise is None else np.nan_to_num(noise, nan=0.0, posinf=0.0)
+    measured = bool(known.any())
+    known = known * weight if measured else np.ones(len(x))
+    # Smoothing with a beam leaves noise that is correlated over sqrt(2) beams.
+    width = max(resolution or 0, 1e-9) / FWHM
+    shared = np.exp(-((x[:, None] - x) ** 2) / (4 * width**2)) * np.outer(known, known)
+    spread = solve @ shared
+    # What noise alone would leave around the model, against what is left.
+    expected = np.sum(known**2) - np.trace(spread @ jac)
+    residual = (_gaussians(x, popt) - y) * weight
+    excess = float(residual @ residual) / max(expected, 0.1 * np.sum(known**2))
+    variance = np.einsum("ij,ij->i", spread, solve) * (max(excess, 1.0) if measured else excess)
+    errors[free] = np.sqrt(np.maximum(0, variance)) / scale
+    return errors
 
 
 def _structures(x, y, resolution, errors=None, scale=0.25):
@@ -172,7 +198,7 @@ class _Detector:
         self.size = max(resolution or 0, 2 * self.step)
         self.narrowest = self.size / FWHM * 0.5
         self.span, self.extent = float(x[-1] - x[0]), float(np.ptp(y))
-        noise = _noise_level(x, y, resolution) if errors is None else np.nan_to_num(errors, nan=0.0, posinf=0.0)
+        noise = _noise_level(x, y, resolution) if errors is None else SENSITIVITY * np.nan_to_num(errors, nan=0.0, posinf=0.0)
         self.noise = np.broadcast_to(np.asarray(noise, float), y.shape)
         # Nothing below this level can be told from the background.
         self.quiet = max(float(np.median(self.noise)), 0.002 * self.extent)
@@ -201,9 +227,9 @@ class _Detector:
         lower += [self.floor, -np.inf]
         upper += [top, np.inf]
         free = [True] * (len(seeds) - 1) + [False]
-        p, errors, chi = _solve(self.x, self.y, self.weight, seeds, lower, upper, free)
+        p, fitted, chi = _solve(self.x, self.y, self.weight, seeds, lower, upper, free)
         found = np.reshape(p[:-2], (-1, 3))
-        return p, errors, chi, [(*row, *part[3:]) for row, part in zip(found.tolist(), parts)]
+        return p, fitted, chi, [(*row, *part[3:]) for row, part in zip(found.tolist(), parts)]
 
     def structures(self, resolution):
         """Peaks and shoulders of the profile, and those of its compressed scale."""
@@ -356,15 +382,17 @@ def fit_profile(radius, intensity, rmin, rmax, components=1, resolution=0.0, err
     try:
         if guesses:
             kinds = [g.get("kind") or "ring" for g in guesses]
-            popt, deviation, _ = _guided(
+            popt, free, _ = _guided(
                 x, y, detector.weight, guesses, baseline, detector.background, slope, rmin, rmax
             )
         elif components:
             kinds = ["ring"] * components
-            popt, deviation, _ = _equal(x, y, components, rmin, rmax, detector.narrowest)
+            popt, free, _ = _equal(x, y, components, rmin, rmax, detector.narrowest)
         else:
-            popt, deviation, _, parts = detector.run(resolution)
+            popt, free, _, parts = detector.run(resolution)
             kinds = [p[5] for p in parts]
+        weight = np.ones(len(x)) if components and not guesses else detector.weight
+        deviation = _errors(x, y, weight, popt, free, resolution, spread)
     except (RuntimeError, ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
         return dict(result, status="failed", reason=f"Gaussian fit did not converge: {exc}")
     rings = []

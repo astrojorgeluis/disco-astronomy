@@ -3,6 +3,33 @@ title: Changes
 description: What is new in each version of DISCO.
 ---
 
+## 2.0.1
+
+Corrections to the errors, the dust mass and the use of memory, and a clearer command line. We recommend it to everyone who uses 2.0.0.
+
+<Callout type="warn" title="Values to compute again">
+If you took any of these from 2.0.0, measure those images again: the errors of fitted Gaussians, the error estimate of the radial profile, and the dust mass or brightness temperature of images with a frequency axis. Orientation, centre, sizes and flux do not change.
+</Callout>
+
+### Fixed
+
+| What | In 2.0.0 | Now |
+|---|---|---|
+| **Errors of fitted Gaussians** | Too small, usually by 2 to 10 times: points within a beam were taken as independent | They count the noise that those points share. In simulated disks, 73% of the values fall within the error and 97% within twice the error |
+| **Error estimate of the radial profile** | Too small by 15 to 75% in most tests, and almost zero at the centre | It follows the beam, inclination and position angle, and uses the noise of the sky at the centre |
+| **Dust mass and brightness temperature** | Used `RESTFRQ`, in continuum images often the frequency of a line | They use the frequency axis of the image. The mass of AS 209 goes from 106 to 97 Earth masses, and its temperature falls by 6%. Images without that axis do not change |
+| **Memory** | Smoothing several large images to one beam could fill it and freeze the computer | Five images of about 9000 × 9000 pixels take 3 GB |
+| **`--freq` by name** | `Band_1=40` was also applied to `Band_10` | Numbers must match whole, and the longest name that fits is used |
+
+With the new errors, the automatic number of Gaussians can differ in some disks, usually with fewer faint components. The rings that are found in both versions barely move.
+
+### Command line
+
+- `disco-start --help` is a table grouped by subject, with default values and examples.
+- It lists the images before asking, and shows what it is doing.
+- Each disk has a block that is easier to read, with sizes also in au. Several images end with a table.
+- The columns of the CSV files are the same.
+
 ## 2.0.0
 
 A new interface, a new network and measurements with errors.

@@ -25,12 +25,17 @@ export function withError(value, error) {
   return `${value.toFixed(digits)} ± ${error.toFixed(digits)}`;
 }
 
-/** Observing frequency of a FITS header in Hz. Never assumed. */
+/**
+ * Frequency of the image in Hz, never assumed. The frequency axis goes first: RESTFRQ is
+ * often that of a line in the same data. Same order as header_frequency in the server.
+ */
 export function headerFrequency(header) {
   const value = key => header?.find(row => row.key === key)?.value;
   const axes = [1, 2, 3, 4, 5].filter(i => /FREQ/i.test(value(`CTYPE${i}`) || '')).map(i => `CRVAL${i}`);
-  for (const key of ['RESTFRQ', 'RESTFREQ', ...axes]) {
-    const hz = Number(value(key));
+  const scale = { KHZ: 1e3, MHZ: 1e6, GHZ: 1e9 };
+  for (const key of ['DISCO FREQUENCY', ...axes, 'RESTFRQ', 'RESTFREQ']) {
+    const unit = key.startsWith('CRVAL') ? String(value(key.replace('CRVAL', 'CUNIT')) || '').trim().toUpperCase() : '';
+    const hz = Number(value(key)) * (scale[unit] || 1);
     if (hz > 0 && Number.isFinite(hz)) return hz;
   }
   return null;

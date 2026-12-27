@@ -91,7 +91,7 @@ disco-start gui
 
 The panels can be moved, and there are seven colour themes, in dark and light.
 
-![The radial analysis: the profile of HD 163296 with its rings fitted by Gaussians, beside the disk](https://astrojorgeluis.github.io/disco-astronomy/images/radial.webp)
+![The radial analysis: the profile of AS 209 with its rings fitted by Gaussians, beside the disk](https://astrojorgeluis.github.io/disco-astronomy/images/radial.webp)
 
 Close the tab or the window when you finish, and the program stops by itself a few seconds later.
 
@@ -104,12 +104,15 @@ disco-start AS209_continuum.fits --csv on
 ```
 
 ```text
-[RESULT] Reference : AS209_continuum.fits  |  SNR: 97.9  |  Beam: 0.038"
-         Geometry  : i = 34.9° ± 1.0°  |  PA = 85.8° ± 1.8°
-         Disk size : R68 = 0.662 ± 0.289"  |  R90 = 1.044 ± 0.087"  (beam removed)
-         Distance  : 121.2 ± 0.4 pc  (Gaia DR3 parallax)
-         Flux      : 257.2 ± 26 mJy
-         Dust mass : 106 ± 11 M_earth  (20 K, if optically thin)
+AS209_continuum
+────────────────────────────────────────────────────────────
+Inclination      34.9° ± 1.0°
+Position angle   85.8° ± 1.8°
+Disk size        R68 = 0.662 ± 0.289"  =  80 ± 35 au
+                 R90 = 1.044 ± 0.087"  =  127 ± 11 au
+Distance         121.25 ± 0.43 pc   Gaia DR3 parallax
+Flux             257 ± 26 mJy
+Dust mass        97.1 ± 9.7 Earth masses   at 20 K, if optically thin
 ```
 
 It writes the profiles of each disk and one table with all of them, `DISCO_summary.csv`. See [how to measure a survey](https://astrojorgeluis.github.io/disco-astronomy/docs/cli/usage/).

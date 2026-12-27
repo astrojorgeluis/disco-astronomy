@@ -7,10 +7,10 @@ const features = [
   ['find', 'Find the disk', 'One button measures the centre, inclination and position angle, with their errors. Another shows the disk from above.', '/docs/interface/geometry', 'AS 209'],
   ['match', 'Compare the same place', 'The cursor marks the same point of the disk in the image and in every result. They move and zoom together.', '/docs/interface/workspace', 'IM Lup'],
   ['tilt', 'Correct it by hand', 'Drag the handles of the ellipse and deproject again. With a wrong angle the rings are oval; with the right one they are round.', '/docs/interface/geometry', 'HD 163296'],
-  ['rings', 'Measure the rings', 'DISCO finds the rings of the profile. Remove one, draw another or hold a value, and fit again.', '/docs/interface/profiles', 'Elias 24'],
+  ['rings', 'Measure the rings', 'DISCO finds the rings of the profile. Remove one, draw another or hold a value, and fit again.', '/docs/interface/profiles', 'AS 209'],
   ['regions', 'Study one area', 'Draw a region to get its flux and noise, and see it on the deprojected disk and on the original.', '/docs/interface/regions-and-noise', 'DoAr 25'],
   ['yours', 'Arrange it your way', 'Five layouts, panels that you can move, seven themes and a light mode.', '/docs/interface/workspace', 'Elias 27'],
-  ['cli', 'Measure a whole survey', 'The command line measures a folder of images and writes one table with every disk.', '/docs/cli/usage', 'Six disks, with shorter waits'],
+  ['cli', 'Measure a whole survey', 'The command line measures a folder of images and writes one table with every disk.', '/docs/cli/usage', 'Two disks, with shorter waits'],
 ] as const;
 
 /** The real program doing one thing at a time. It goes on by itself until the reader pauses or leaves. */

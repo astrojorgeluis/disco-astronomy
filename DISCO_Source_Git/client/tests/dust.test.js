@@ -12,6 +12,9 @@ test('The frequency comes from the header or is missing, never assumed', () => {
   assert.equal(headerFrequency([{ key: 'RESTFRQ', value: '231e9' }]), 231e9);
   assert.equal(headerFrequency([{ key: 'CTYPE3', value: 'FREQ' }, { key: 'CRVAL3', value: '3.4e11' }]), 3.4e11);
   assert.equal(headerFrequency([{ key: 'CTYPE3', value: 'STOKES' }, { key: 'CRVAL3', value: '1' }]), null);
+  const both = [{ key: 'RESTFRQ', value: '231e9' }, { key: 'CTYPE3', value: 'FREQ' }, { key: 'CRVAL3', value: '239' }, { key: 'CUNIT3', value: 'GHz' }];
+  assert.equal(headerFrequency(both), 239e9);
+  assert.equal(headerFrequency([...both, { key: 'DISCO FREQUENCY', value: '240e9' }]), 240e9);
   assert.equal(headerFrequency(null), null);
 });
 test('Errors of flux and mass, and the digits they support', () => {

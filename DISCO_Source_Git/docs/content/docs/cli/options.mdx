@@ -5,10 +5,10 @@ description: Every option of the disco-start command.
 
 ```text
 disco-start gui
-disco-start [options] [identifier ...]
+disco-start [what ...] [options]
 ```
 
-An `identifier` is a FITS file, a folder, or part of a name. Several are allowed.
+`what` is a FITS file, a folder, or part of a name. Several are allowed. `disco-start --help` shows this list in the terminal.
 
 ## What to process
 
@@ -37,7 +37,7 @@ An `identifier` is a FITS file, a folder, or part of a name. Several are allowed
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--freq GHz` | header | Frequency for images without one: a number, or `NAME=GHz` by file name. Repeat it for several names |
+| `--freq GHz` | header | Frequency for images without one: a number, or `NAME=GHz` by file name. Repeat it for several names; the longest that fits is used, and `Band_1` does not fit `Band_10` |
 | `--distance PC` | Gaia DR3 | Distance. By default from the parallax, if it is reliable |
 | `--fluxcal PERCENT` | `10` | Uncertainty of the flux calibration |
 | `--tdust K` | `20` | Dust temperature |

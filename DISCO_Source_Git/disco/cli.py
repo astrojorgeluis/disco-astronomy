@@ -6,6 +6,7 @@ import argparse
 import csv
 import re
 import threading
+import time
 import warnings
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as Unanswered
@@ -21,6 +22,7 @@ from astropy.io import fits
 from astropy.wcs import FITSFixedWarning
 
 from disco import __version__
+from disco.core.beams import smooth_image
 from disco.core.cnn_inference import load_model
 from disco.core.disk_measure import disk_radii, measure_disk
 from disco.core.dust import KAPPA, TEMPERATURE, dust_mass, dust_mass_error
@@ -50,10 +52,9 @@ from disco.core.science import (
     unit_contract,
 )
 from disco.core.units import get_pixel_scale_arcsec, mjy_to_tb
+from disco.report import HelpfulParser, Report, duration, plus_minus, two_figures
 
 warnings.filterwarnings("ignore", category=FITSFixedWarning)
-from scipy.signal import fftconvolve
-from tqdm import tqdm
 
 GAIA_TIMEOUT = 60
 
@@ -215,6 +216,20 @@ def parse_frequencies(values):
     return parsed
 
 
+def frequency_for(filename, frequencies):
+    """The frequency given for an image, by the longest name found in its file name.
+
+    Numbers match whole: ``Band_1`` is not found in ``Band_10``.
+    """
+    def found(name):
+        before = r"(?<!\d)" if name[:1].isdigit() else ""
+        after = r"(?!\d)" if name[-1:].isdigit() else ""
+        return re.search(before + re.escape(name) + after, filename.lower())
+
+    given = [(len(name), hz) for name, hz in frequencies if found(name)]
+    return max(given, key=lambda item: item[0])[1] if given else None
+
+
 def write_flux_csv(path, bands):
     """Intensity in image units and cumulative flux at every radius."""
     with open(path, mode="w", newline="", encoding="utf-8") as f:
@@ -265,16 +280,14 @@ def write_gaussians_csv(path, bands):
                 ])
 
 
-def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
-    tqdm.write(f"\n{'='*60}")
-    tqdm.write(f"[START] Group: {group_name}  ({len(files_to_process)} file(s))")
-    tqdm.write(f"{'='*60}")
-
-    pbar = tqdm(total=5, desc=f"Pipeline [{group_name}]", leave=False, dynamic_ncols=True)
-
-    pbar.set_postfix_str("Phase 1/5: Reading FITS")
+def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model, report=None):
+    report = report or Report()
+    count = len(files_to_process)
+    report.heading(group_name, " · ".join(filter(None, [report.position, f"{count} images" if count > 1 else ""])))
+    report.working("Reading the image and looking for the disk" if count == 1 else f"Reading {count} images and looking for the disk")
     frequencies = parse_frequencies(getattr(args, "freq", None))
     temp_data     = []
+    unknown_frequency = []
     max_auto_rout = 0.0
 
     for filepath in files_to_process:
@@ -301,33 +314,30 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
                     found = measure_disk(raw, header, cnn_model)
                 except ValueError as exc:
                     found = None
-                    tqdm.write(f"[WARN] {filename}: automatic geometry unavailable ({exc})")
+                    report.warning(f"{filename}: the disk could not be measured ({exc})")
                 # The noise and the image must be in the same units from here on.
                 raw, header, unit_warns = normalize_flux_units(raw, header)
-                data = np.nan_to_num(raw)
                 for msg in unit_warns:
-                    tqdm.write(f"[WARN] {filename}: {msg}")
+                    report.warning(f"{filename}: {msg}")
 
                 _rf, rf_fallback, rf_src = resolve_restfrq(header)
                 if rf_fallback:
-                    given = next((hz for name, hz in frequencies if name in filename.lower()), None)
+                    given = frequency_for(filename, frequencies)
                     if given:
                         header["RESTFRQ"] = given
                         _rf, rf_fallback, rf_src = given, False, "--freq"
                 if rf_fallback:
-                    tqdm.write(
-                        f"[WARN] {filename}: RESTFRQ/FREQ axis missing — "
-                        f"Tb conversion uses 230 GHz default (source={rf_src}). Set it with --freq."
-                    )
+                    unknown_frequency.append(os.path.splitext(filename)[0])
 
                 pixel_scale = get_pixel_scale_arcsec(header)
                 if found:
                     cx, cy = found["cx"], found["cy"]
                     noise  = background_noise(raw, header, cx, cy, found["incl"], found["pa"], found["rout"])
-                else:
+                data = np.nan_to_num(raw, copy=False)
+                raw = None
+                if not found:
                     cx, cy = find_center_robust(data, pixel_scale, header)
                     noise  = None
-                raw = None
 
                 bmaj = header.get('BMAJ', 0) * 3600
                 bmin = header.get('BMIN', 0) * 3600
@@ -348,11 +358,18 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
                     "freq": _rf, "freq_source": "assumed" if rf_fallback else rf_src,
                 })
         except Exception as e:
-            tqdm.write(f"[ERROR] Failed to read {filename}: {str(e)}")
+            # Astropy adds advice for programmers after the reason.
+            report.error(f"{filename} could not be read: {str(e).split(' If this is really')[0]}")
+            report.failed += 1
+
+    if unknown_frequency:
+        report.warning(
+            f"There is no frequency in the header of {', '.join(unknown_frequency)}. Brightness temperatures assume "
+            "230 GHz, and there is no dust mass. Give it with --freq."
+        )
 
     if not temp_data:
-        tqdm.write(f"[WARN] No readable FITS files for group '{group_name}'. Skipping.")
-        pbar.close()
+        report.rest()
         return []
 
     best_score   = -1
@@ -361,7 +378,7 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
     for i, item in enumerate(temp_data):
         d    = item["data"]
         edge = np.concatenate([d[:10, :].ravel(), d[-10:, :].ravel(),
-                               d[:, :10].ravel(), d[:, -10:].ravel()])
+                               d[:, :10].ravel(), d[:, -10:].ravel()]).astype(np.float64)
         rms  = np.nanstd(edge)
         if item["noise"]:
             # The border may be blank: the sky around the disk gives the real noise.
@@ -383,13 +400,11 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
     if getattr(args, "ref", None):
         try:
             best_img_idx = resolve_geometry_ref(temp_data, args.ref)
-            tqdm.write(
-                f"[INFO] Geometry reference: {temp_data[best_img_idx]['filename']}"
-            )
         except ValueError as e:
-            tqdm.write(f"[ERROR] {e}")
-            pbar.close()
-            return
+            report.error(str(e))
+            report.failed += len(temp_data)
+            report.rest()
+            return []
 
     best_item    = temp_data[best_img_idx]
     unified_rout = args.rout if args.rout is not None else max_auto_rout
@@ -464,33 +479,26 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
         asked = in_background(query_gaia_source, ref_ra, ref_dec)
         place_on(ref_ra, ref_dec)
 
-    pbar.update(1)
-
-    pbar.set_postfix_str("Phase 2/5: Optimizing Geometry")
     found = best_item["found"]
     forced = args.incl is not None and args.pa is not None
     if (args.incl is None) ^ (args.pa is None):
-        tqdm.write(
-            "[WARN] --incl and --pa must both be set to skip optimization. "
-            "Ignoring the unpaired flag and running geometry optimization."
-        )
+        report.warning("--incl and --pa only work together. The one you gave is ignored and both are measured.")
     if forced:
         master_incl, master_pa, err_incl, err_pa = args.incl, args.pa, None, None
     else:
         if found:
             incl, pa = found["incl"], found["pa"]
         else:
-            tqdm.write(
-                f"[WARN] {best_item['filename']}: no emission stands out from the noise, so there is no disk to measure. "
+            report.warning(
+                f"{best_item['filename']}: no emission stands out from the noise, so there is no disk to measure. "
                 "Give --incl, --pa and --rout to extract its profile anyway."
             )
-            pbar.close()
+            report.empty += len(temp_data)
+            report.rest()
             return [undetected_row(group_name, item) for item in temp_data] if args.csv == "on" else []
 
         master_incl, master_pa = float(incl), float(pa)
-    pbar.update(1)
 
-    pbar.set_postfix_str("Phase 3/5: Estimating Errors")
     if not forced and found and found["incl_err"] is not None:
         err_incl, err_pa = found["incl_err"], found["pa_err"]
     elif not forced:
@@ -506,8 +514,8 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
             continue
         apart = np.hypot(item["cx"] - x, item["cy"] - y) * item["pixel_scale"]
         if apart > 0.3 * item["bmaj"]:
-            tqdm.write(
-                f"[INFO] {item['filename']}: the disk is {apart:.3f}\" from its position in "
+            report.note(
+                f"{item['filename']}: the disk is {apart:.3f}\" from its position in "
                 f"{best_item['filename']}. Each image is measured about its own centre."
             )
 
@@ -521,58 +529,53 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
         reached = [item["radii"]["rout"] for item in temp_data if item["radii"]]
         unified_rout = max(max(reached, default=max_auto_rout), best_item["bmaj"] * 1.5)
 
-    tqdm.write(
-        f"[RESULT] Reference : {best_item['filename']}"
-        f"  |  SNR: {best_item['snr']:.1f}"
-        f"  |  Beam: {best_item['bmaj']:.3f}\""
-    )
-    tqdm.write(
-        f"         Geometry  : i = {_degrees(master_incl, err_incl)}  |  PA = {_degrees(master_pa, err_pa)}"
-    )
-    tqdm.write(
-        f"         Extent    : Rout = {unified_rout:.3f}\"  |  Rmin = {final_rmin:.3f}\""
-        + ("  [forced]" if args.rout is not None else "")
-    )
+    report.working("Asking Gaia for the star")
+    distance, distance_err, distance_source = getattr(args, "distance", None), None, "--distance"
+    if gaia() and distance is None:
+        distance, distance_err = star["distance"], star["distance_err"]
+    if getattr(args, "distance", None) is None:
+        distance_source = "Gaia DR3 parallax" if distance else None
+
+    several = len(temp_data) > 1
+    report.row("Measured in" if several else "Image", best_item["filename"] if several else
+               f"SNR {best_item['snr']:.1f}, beam {best_item['bmaj']:.3f}\"",
+               note=f"SNR {best_item['snr']:.1f}, beam {best_item['bmaj']:.3f}\"" if several else "")  # fmt: skip
+    given = "set by you" if forced else ""
+    report.row("Inclination", _degrees(master_incl, err_incl), note=given)
+    report.row("Position angle", _degrees(master_pa, err_pa), note=given)
+    if not forced:
+        report.row("Method", "DiscoNet" if found["method"] == "network" else "outline of the emission")
     size = best_item["radii"]
     if size and size["r90"]:
-        tqdm.write(f"         Disk size : R68 = {size['r68']:.3f} ± {size['r68_err']:.3f}\""
-                   f"  |  R90 = {size['r90']:.3f} ± {size['r90_err']:.3f}\"  (beam removed)")
+        def reach(key):
+            radius, error = size[key], size[f"{key}_err"]
+            text = f"{key.upper()} = {radius:.3f} ± {error:.3f}\""
+            if distance:
+                text += f"  =  {plus_minus(radius * distance, np.hypot(error * distance, radius * (distance_err or 0)))} au"
+            return text
+
+        report.row("Disk size", reach("r68"), reach("r90"), note="68% and 90% of the flux, without the beam")
     elif size:
-        tqdm.write("         Disk size : under three beams across, not measured")
-    if not forced and found:
-        source = "DiscoNet" if found["method"] == "network" else "outline of the emission"
-        tqdm.write(f"         Method    : {source}")
-        if found["warning"]:
-            tqdm.write(f"[WARN] {best_item['filename']}: {found['warning']}")
+        report.row("Disk size", "not measured", note="under three beams across")
+    report.row("Outer radius", f"{unified_rout:.3f}\"", note="set by you" if args.rout is not None else "")
+    report.row("Inner radius", f"{final_rmin:.3f}\"", note="set by you" if args.rmin > 0 else "from the beam")
     if ref_ra is not None:
         center_coord = SkyCoord(ra=ref_ra * u.deg, dec=ref_dec * u.deg, frame='icrs')
-        tqdm.write(
-            f"         Center    : RA = {center_coord.ra.to_string(unit=u.hour, sep=':', precision=3)}"
-            f"  |  Dec = {center_coord.dec.to_string(sep=':', precision=2)}  (ICRS)"
-        )
-    if gaia():
-        tqdm.write(
-            f"         Gaia PM   : pmRA = {star['pmra']:.3f} mas/yr"
-            f"  |  pmDec = {star['pmdec']:.3f} mas/yr"
-            f"  |  match = {star['separation']:.2f}\""
-        )
+        report.row("Centre", f"{center_coord.ra.to_string(unit=u.hour, sep=':', precision=3)}  "
+                   f"{center_coord.dec.to_string(sep=':', precision=2, alwayssign=True)}", note="ICRS")  # fmt: skip
+    if star:
+        report.row("Proper motion", f"{star['pmra']:.3f}, {star['pmdec']:.3f} mas/yr",
+                   note=f"RA and Dec, Gaia star at {star['separation']:.2f}\"")  # fmt: skip
     elif gaia_problem:
-        tqdm.write(f"         Gaia PM   : not checked, {gaia_problem}")
+        report.row("Proper motion", f"not checked, {gaia_problem}")
     elif ref_ra is not None:
-        tqdm.write("         Gaia PM   : no match within 3\" — PM correction skipped")
-    distance, distance_err, distance_source = getattr(args, "distance", None), None, "--distance"
-    if distance is None:
-        distance, distance_err = (star["distance"], star["distance_err"]) if star else (None, None)
-        distance_source = "Gaia DR3 parallax" if distance else None
-        if star and not distance:
-            tqdm.write("         Distance  : the Gaia parallax is not reliable. Set it with --distance.")
+        report.row("Proper motion", "unknown", note="no Gaia star within 3\"")
     if distance:
-        error = f" ± {distance_err:.1f}" if distance_err else ""
-        tqdm.write(f"         Distance  : {distance:.1f}{error} pc  ({distance_source})")
-
-    pbar.update(1)
-
-    pbar.set_postfix_str("Phase 4/5: Extracting Profiles")
+        report.row("Distance", f"{plus_minus(distance, distance_err)} pc", note=distance_source)
+    elif star:
+        report.row("Distance", "unknown", note="the Gaia parallax is not reliable, give it with --distance")
+    if not forced and found["warning"]:
+        report.warning(f"{best_item['filename']}: {found['warning']}")
 
     if args.debug == 'on':
         debug_dir = os.path.join(output_dir, "debug_pipeline")
@@ -584,10 +587,12 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
             out_png, title=f"{group_name} | i={master_incl:.1f} PA={master_pa:.1f}"
         )
 
+    report.working("Measuring the flux" if args.csv == "on" else "Extracting the profile")
     # Flux is measured on the images as they are, before any smoothing.
     if args.csv == 'on':
         for img in temp_data:
             img["flux"] = measure_flux(img, master_incl, master_pa, unified_rout)
+        fluxes, masses = [], []
         rows, tdust, kappa = [], getattr(args, "tdust", TEMPERATURE), getattr(args, "kappa", KAPPA)
         fluxcal = getattr(args, "fluxcal", FLUXCAL)
         for img in temp_data:
@@ -595,18 +600,18 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
             flux = img["flux"]["flux_jy"][-1] if img["flux"]["flux_jy"] else None
             noise = img["flux"]["flux_noise_jy"][-1] if flux and img["flux"].get("flux_noise_jy") else None
             flux_err = img["flux_err"] = np.hypot(noise, fluxcal / 100 * flux) if noise is not None else None
+            name = os.path.splitext(img["filename"])[0]
             if flux and flux_err:
-                tqdm.write(f"         Flux      : {flux * 1e3:.4g} ± {flux_err * 1e3:.2g} mJy  ({img['filename']},"
-                           f" noise {noise * 1e3:.2g} mJy and calibration {fluxcal:g}%)")
+                fluxes.append((name, f"{plus_minus(flux * 1e3, flux_err * 1e3)} mJy",
+                               f"noise {two_figures(noise * 1e3)} mJy, calibration {fluxcal:g}%"))  # fmt: skip
             known = img["freq_source"] != "assumed"
             mass = img["dust_mass"] = dust_mass(flux, distance, img["freq"], tdust, kappa) if known else None
-            mass_err = dust_mass_error(mass, flux, flux_err, distance, distance_err)
+            mass_err = img["dust_mass_err"] = dust_mass_error(mass, flux, flux_err, distance, distance_err)
             # The temperature is assumed: what the mass would be with others as likely.
             cooler, warmer = (dust_mass(flux, distance, img["freq"], tdust * k, kappa) if mass else None for k in (0.75, 1.5))
             if mass:
-                error = f" ± {mass_err:.2g}" if mass_err else ""
-                tqdm.write(f"         Dust mass : {mass:.3g}{error} M_earth  ({img['filename']}, {tdust:g} K, if optically thin;"
-                           f" {cooler:.3g} at {tdust * 0.75:g} K, {warmer:.3g} at {tdust * 1.5:g} K)")
+                masses.append((name, f"{plus_minus(mass, mass_err, '.3g')} Earth masses",
+                               f"at {tdust:g} K, if optically thin; {cooler:.3g} at {tdust * 0.75:g} K, {warmer:.3g} at {tdust * 1.5:g} K"))
             try:
                 ra, dec = pixel_to_icrs(header, img["cx"], img["cy"])
             except Exception:
@@ -637,6 +642,8 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
                 "dust_temperature_k": f"{tdust:g}" if mass else "", "dust_kappa_cm2_g": f"{kappa:g}" if mass else "",
                 "warning": own.get("warning"), "file": os.path.abspath(img["filepath"]),
             })
+        report.per_image("Flux", fluxes, several)
+        report.per_image("Dust mass", masses, several)
 
     # A single image has no other beam to match: smooth it only if asked to.
     if args.homobeam == 'on' and (len(temp_data) > 1 or args.beam is not None):
@@ -650,6 +657,7 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
             t_bmaj, t_bmin, t_bpa = 0.0, 0.0, 0.0
 
         if t_bmaj > 0:
+            report.working("Smoothing to the same beam" if several else "Smoothing to the beam you asked for")
             for img in temp_data:
                 i_bmaj = img["header"].get('BMAJ', 0) * 3600.0
                 i_bmin = img["header"].get('BMIN', 0) * 3600.0
@@ -662,17 +670,20 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
 
                 if bmaj_c is not None:
                     kernel = make_gaussian_kernel_casa(bmaj_c, bmin_c, pa_c, img["pixel_scale"])
-                    img["data"] = fftconvolve(img["data"], kernel, mode='same')
                     scale_factor = (t_bmaj * t_bmin) / (i_bmaj * i_bmin)
-                    img["data"] *= scale_factor
+                    img["data"] = smooth_image(img["data"], kernel, scale_factor)
 
                     img["header"]['BMAJ'] = t_bmaj / 3600.0
                     img["header"]['BMIN'] = t_bmin / 3600.0
                     img["header"]['BPA']  = t_bpa
+                    if img["noise"]:
+                        place = (img["cx"], img["cy"], master_incl, master_pa, unified_rout)
+                        img["noise"] = background_noise(img["data"], img["header"], *place)
                     img["bmaj"] = t_bmaj
                     img["bmin"] = t_bmin
 
     plt.style.use('default')
+    report.working("Drawing the profile" if args.csv != "on" else "Measuring the profile and its rings")
     fig, ax = plt.subplots(figsize=(10, 6), dpi=150)
     ax.set_facecolor('white')
     limit_plot = unified_rout
@@ -680,7 +691,7 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
     def band_snr(item):
         d    = item["data"]
         edge = np.concatenate([d[:10, :].ravel(), d[-10:, :].ravel(),
-                               d[:, :10].ravel(), d[:, -10:].ravel()])
+                               d[:, :10].ravel(), d[:, -10:].ravel()]).astype(np.float64)
         rms  = np.nanstd(edge)
         return np.nanmax(d) / rms if rms > 0 else 0.0
 
@@ -697,7 +708,7 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
 
         r_arcsec, tb_prof, tb_err = extract_profile(
             img["data"], img["header"], master_incl, master_pa,
-            img["pixel_scale"], img["cx"], img["cy"], limit_arcsec=limit_plot
+            img["pixel_scale"], img["cx"], img["cy"], limit_arcsec=limit_plot, noise=img["noise"],
         )
 
         limit_idx = min(np.searchsorted(r_arcsec, limit_plot), len(r_arcsec))
@@ -747,9 +758,8 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
             'e_norm': e_norm
         }
         max_pts = max(max_pts, len(r_plot))
-    pbar.update(1)
 
-    pbar.set_postfix_str("Phase 5/5: Saving Results")
+    report.working("Saving the results")
     ax.set_ylim(-0.05, 1.05)
     ax.set_xlim(0, limit_plot)
     ax.set_xlabel("r / arcsec", fontsize=12)
@@ -844,54 +854,85 @@ def run_pipeline(files_to_process, group_name, output_dir, args, cnn_model):
                             row.extend(["", "", "", ""])
                     writer.writerow(row)
         except Exception as e:
-            tqdm.write(f"[ERROR] Failed to save CSV: {e}")
+            report.error(f"The tables could not be saved: {e}")
 
-    pbar.update(1)
-    pbar.close()
+    for img in temp_data:
+        radii = img["radii"] or {}
+        flux = img["flux"]["flux_jy"][-1] if img.get("flux") and img["flux"]["flux_jy"] else None
+        report.results.append([
+            os.path.splitext(img["filename"])[0], plus_minus(master_incl, err_incl, ".1f"), plus_minus(master_pa, err_pa, ".1f"),
+            f"{radii['r90']:.3f} ± {radii['r90_err']:.3f}" if radii.get("r90") else "",
+            plus_minus(flux * 1e3, img["flux_err"] and img["flux_err"] * 1e3) if flux else "",
+            plus_minus(img.get("dust_mass"), img.get("dust_mass_err"), ".3g"),
+        ])
+
+    report.row("Saved in", output_dir)
+    report.rest()
     return rows if args.csv == 'on' else []
 
 
+HELP = """\
+Measure protoplanetary disks in continuum FITS images.
+
+# Use
+disco-start [images] [options]\tmeasure from the terminal
+disco-start gui\topen the interface
+
+# Images
+(none)\tevery FITS file in this folder and below
+AS209.fits  survey/\tfiles and folders
+AS209  IMLup\tparts of a name, looked for in this folder
+"""
+
+EXAMPLES = """
+# Examples
+disco-start AS209.fits
+disco-start survey/ --csv on
+disco-start AS209/ --group dir --csv on --freq Band_6=225 --freq Band_8=405
+disco-start AS209.fits --incl 35 --pa 86
+
+Results go to a folder beside each image. The images are never changed.
+Guide: https://astrojorgeluis.github.io/disco-astronomy/docs/cli/usage/
+"""
+
+
+def build_parser():
+    """Each help text is what the option means and, after a tab, its value by default."""
+    parser = HelpfulParser(prog="disco-start", description=HELP, epilog=EXAMPLES, add_help=False)
+    parser.add_argument("identifier", nargs="*", help=argparse.SUPPRESS)
+
+    geometry = parser.add_argument_group("Geometry")
+    geometry.add_argument("--incl", type=float, metavar="DEG", help="inclination, together with --pa\tmeasured")
+    geometry.add_argument("--pa", type=float, metavar="DEG", help="position angle, together with --incl\tmeasured")
+    geometry.add_argument("--rout", type=float, metavar="ARCSEC", help="outer radius\tmeasured")
+    geometry.add_argument("--rmin", type=float, default=0.0, metavar="ARCSEC", help="inner radius, only noted\tfrom the beam")
+
+    several = parser.add_argument_group("Several images of one disk")
+    several.add_argument("--group", choices=["file", "dir", "name"], default="file", metavar="HOW",
+                         help="file: each image apart\tfile\ndir: those in one folder go together\n"
+                              "name: those that differ in BandN go together")
+    several.add_argument("--ref", metavar="IMAGE", help="the one that gives the orientation\tthe sharpest")
+    several.add_argument("--homobeam", default="on", choices=["on", "off"], metavar="on|off", help="smooth them to one beam\ton")
+    several.add_argument("--beam", type=float, metavar="ARCSEC", help="beam to smooth to, also a single image\tthe largest")
+
+    physical = parser.add_argument_group("Flux and dust mass, with --csv on")
+    physical.add_argument("--freq", action="append", metavar="GHZ", help="frequency, or NAME=GHZ for some images\tfrom the header")
+    physical.add_argument("--distance", type=float, metavar="PC", help="distance\tfrom Gaia DR3")
+    physical.add_argument("--fluxcal", type=float, default=FLUXCAL, metavar="PERCENT", help=f"error of the calibration\t{FLUXCAL:g}")
+    physical.add_argument("--tdust", type=float, default=TEMPERATURE, metavar="K", help=f"dust temperature\t{TEMPERATURE:g}")
+    physical.add_argument("--kappa", type=float, default=KAPPA, metavar="CM2/G", help=f"dust opacity at 230 GHz\t{KAPPA:g}")
+
+    output = parser.add_argument_group("Output")
+    output.add_argument("--csv", default="off", choices=["on", "off"], metavar="on|off", help="write the tables\toff")
+    output.add_argument("--debug", default="off", choices=["on", "off"], metavar="on|off", help="save an image of the fit\toff")
+    output.add_argument("-y", "--yes", action="store_true", help="start without asking")
+    output.add_argument("--version", action="version", version=f"DISCO {__version__}", help="show the version")
+    output.add_argument("-h", "--help", action="help", help="show this help")
+    return parser
+
+
 def main():
-    parser = argparse.ArgumentParser(description="DISCO Automated Pipeline")
-    parser.add_argument("identifier", nargs="*", help="Object prefix(es), directory path(s), or FITS file path(s)")
-    parser.add_argument(
-        "--group",
-        choices=["file", "dir", "name"],
-        default="file",
-        help=(
-            "How to group FITS files: 'file' = each FITS is its own group "
-            "(default, safest); 'dir' = all FITS in the same folder are one "
-            "group (several images or bands); 'name' = legacy split on "
-            "BandN in the filename"
-        ),
-    )
-    parser.add_argument(
-        "--ref",
-        default=None,
-        help=(
-            "FITS used for the automatic geometry (filename, unique substring, "
-            "or path). Must match exactly one file in each group. "
-            "Ignored for angles if both --incl and --pa are set."
-        ),
-    )
-    parser.add_argument("--rout",      type=float, default=None,  help="Force Rout (arcsec)")
-    parser.add_argument("--rmin",      type=float, default=0.0,   help="Force Rmin (arcsec)")
-    parser.add_argument("--incl",      type=float, default=None,  help="Force inclination (deg)")
-    parser.add_argument("--pa",        type=float, default=None,  help="Force PA (deg)")
-    parser.add_argument("--beam",      type=float, default=None,  help="Force target beam resolution (arcsec)")
-    parser.add_argument("--homobeam", type=str,   default="on",  choices=["on", "off"], help="Convolve the images of a group to one beam (a single image only with --beam)")
-    parser.add_argument("--csv",       type=str,   default="off", choices=["on", "off"], help=f"Export CSV data, and {SUMMARY} with one row per image")
-    parser.add_argument("--freq", action="append", default=None, metavar="GHz",
-                        help="Frequency of the images whose header has none: a number, or NAME=GHz by file name (repeatable)")
-    parser.add_argument("--distance", type=float, default=None, help="Distance in pc (default: Gaia parallax)")
-    parser.add_argument("--fluxcal", type=float, default=FLUXCAL, help="Uncertainty of the flux calibration in percent")
-    parser.add_argument("--tdust", type=float, default=TEMPERATURE, help="Dust temperature in K for the dust mass")
-    parser.add_argument("--kappa", type=float, default=KAPPA,
-                        help="Dust opacity at 230 GHz in cm2 per gram of dust; it grows linearly with frequency")
-    parser.add_argument("--debug",     type=str,   default="off", choices=["on", "off"], help="Save debug deprojected image")
-    parser.add_argument("-y", "--yes", action="store_true",
-                        help="Escape hatch: skip confirmation (prefer answering y at the prompt)")
-    parser.add_argument("--version", action="version", version=f"DISCO {__version__}")
+    parser = build_parser()
     args = parser.parse_args()
     try:
         parse_frequencies(args.freq)
@@ -904,29 +945,20 @@ def main():
         if value is not None and not (np.isfinite(value) and value > 0):
             parser.error(f"--{name} must be positive")
 
-    print("\n" + "-"*60)
-    print("WARNING: DISCO will now scan for and process FITS files.")
-    print(f"Current directory: {os.getcwd()}")
-    print(f"Grouping mode (--group): {args.group}")
-    print("-"*60)
-
-    if not args.yes:
-        if sys.stdin.isatty():
-            user_response = input("\nAre you sure you want to continue? [y/N]: ").strip().lower()
-            if user_response not in ("y", "yes"):
-                print("Operation cancelled by user. Exiting...")
-                sys.exit(0)
-        else:
-            print("[ERROR] Non-interactive session: pass --yes to confirm FITS scanning.")
-            sys.exit(1)
-
-    cnn_model = None
+    report = Report()
+    if not args.yes and not sys.stdin.isatty():
+        report.error("There is nobody to ask here. Add --yes to start without a question.")
+        sys.exit(1)
     try:
-        cnn_model = load_model()
-        print("[INFO] DiscoNet loaded." if cnn_model else "[WARN] DiscoNet weights not found. Using the outline of the disk.")
-    except Exception as e:
-        print(f"[WARN] DiscoNet could not be loaded: {e}. Using the outline of the disk.")
+        measure(args, report)
+    except (KeyboardInterrupt, EOFError):
+        report.rest()
+        report.say("", "Stopped. The disks already finished are saved.")
+        sys.exit(130)
 
+
+def choose_groups(args, report):
+    """Groups of images named in the command, or all those of the current folder."""
     direct_groups = []
     name_ids = []
     given = {}  # Files named one by one, by folder: the shell expands patterns to them.
@@ -941,7 +973,7 @@ def main():
                 if found:
                     direct_groups.extend(found)
                 else:
-                    print(f"[WARN] No FITS files under directory: {abs_ident}")
+                    report.warning(f"There are no FITS files in {abs_ident}")
             else:
                 name_ids.append(ident)
         for root, files in given.items():
@@ -953,7 +985,7 @@ def main():
         base_dir = os.getcwd()
         all_groups = discover_groups(base_dir, mode=args.group)
         if not all_groups and not direct_groups:
-            print("[ERROR] No FITS files found in the current directory tree.")
+            report.error(f"There are no FITS files in {base_dir} or below.")
             sys.exit(1)
 
         groups = list(direct_groups)
@@ -975,27 +1007,79 @@ def main():
                             "output_dir": g['output_dir']
                         })
             if not groups:
-                print(f"[ERROR] No FITS files match the provided identifiers: {name_ids}")
+                report.error(f"No FITS file in {base_dir} or below matches {', '.join(name_ids)}.")
                 sys.exit(1)
         elif not groups:
             groups = all_groups
 
-    print(f"[INFO] Found {len(groups)} group(s) to process.\n")
+    return groups
 
-    summarised = 0
-    for group in tqdm(groups, desc="Total Groups", unit="group", dynamic_ncols=True):
+
+def measure(args, report):
+    """Ask, measure every group and end with a table."""
+    report.say("", *report.title(), "")
+    report.working("Looking for FITS images")
+    try:
+        groups = choose_groups(args, report)
+    finally:
+        report.rest()
+
+    images = sum(len(group["files"]) for group in groups)
+    report.row("To measure", f"{images} image{'s' * (images > 1)}" + (f" in {len(groups)} group{'s' * (len(groups) > 1)}" if len(groups) < images else ""))
+    names = [group["name"] for group in groups[:8]]
+    report.row("", *names, *([f"and {len(groups) - 8} more"] if len(groups) > 8 else []))
+    report.row("Results", "in a folder beside each image")
+    if args.csv == "on":
+        report.row("Table", os.path.abspath(SUMMARY))
+    if not args.yes:
+        report.say("")
+        if input("  Start? [y/N] ").strip().lower() not in ("y", "yes"):
+            report.say("Nothing was done.")
+            return
+
+    cnn_model = None
+    report.working("Loading DiscoNet")
+    try:
+        cnn_model = load_model()
+        problem = "" if cnn_model else "its file is missing"
+    except Exception as e:
+        problem = str(e)
+    if problem:
+        report.warning(f"DiscoNet is not available ({problem}). The outline of each disk is used instead.")
+
+    started, summarised = time.monotonic(), 0
+    for n, group in enumerate(groups, 1):
+        report.position = f"{n} of {len(groups)}" if len(groups) > 1 else ""
         try:
-            rows = run_pipeline(group["files"], group["name"], group["output_dir"], args, cnn_model)
-            if rows:
-                # After every group, so that an interrupted run keeps what it measured.
+            rows = run_pipeline(group["files"], group["name"], group["output_dir"], args, cnn_model, report)
+        except Exception as e:
+            report.rest()
+            report.error(f"{group['name']} could not be measured: {e}")
+            report.failed += len(group["files"])
+            continue
+        if rows:
+            # After every group, so that an interrupted run keeps what it measured.
+            try:
                 update_summary(SUMMARY, rows)
                 summarised += len(rows)
-        except Exception as e:
-            tqdm.write(f"[ERROR] Processing failed for group '{group['name']}': {e}")
+            except (OSError, ValueError) as e:
+                report.error(f"{SUMMARY} was not updated: {e}")
 
+    measured = len(report.results)
+    if measured > 1:
+        report.heading("Summary")
+        report.table(["Image", "Incl. (°)", "PA (°)", "R90 (\")", "Flux (mJy)", "Dust (Earth)"], report.results)
+    counts = [f"{measured} image{'s' * (measured != 1)} measured"]
+    if report.empty:
+        counts.append(f"{report.empty} without a disk")
+    if report.failed:
+        counts.append(f"{report.failed} with an error")
+    report.say("", f"{', '.join(counts)}, in {duration(time.monotonic() - started)}.")
     if summarised:
-        print(f"\n[INFO] {summarised} image(s) in {os.path.abspath(SUMMARY)}")
-    print("\n[INFO] Pipeline execution completed.")
+        report.say(f"Table: {os.path.abspath(SUMMARY)}")
+    elif measured and args.csv == "off":
+        report.say(report.style("Add --csv on to also get the flux, the rings, the dust mass and the tables.", "2"))
+    report.say("")
 
 
 if __name__ == "__main__":
