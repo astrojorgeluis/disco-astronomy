@@ -1,5 +1,5 @@
 :HL["/disco-astronomy/_next/static/chunks/060gdxq_t_7v9.css","style"]
-:HL["/disco-astronomy/_next/static/chunks/0nhp4s6q_4vxj.css","style"]
+:HL["/disco-astronomy/_next/static/chunks/2gt6l16hrt7j8.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"aiElm3BhM50v7CesJn8Sh","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"qdhcNuiMQZx8T86ZVYUTA","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
